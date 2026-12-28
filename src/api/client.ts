@@ -1,0 +1,98 @@
+import { ForumError } from '@/models/types';
+
+import { browserSession } from './session';
+
+const TIMEOUT_MS = 20_000;
+
+function queryOf(url: string): Map<string, string> {
+  const query = /\?([^#]*)/.exec(url)?.[1] ?? '';
+  return new Map(
+    query
+      .split('&')
+      .filter(Boolean)
+      .map((pair) => {
+        const eq = pair.indexOf('=');
+        return eq < 0 ? [pair, ''] : [pair.slice(0, eq), pair.slice(eq + 1)];
+      }),
+  );
+}
+
+// Tolerates only an added session id: any other difference means a different page was served.
+export function isSamePage(requested: string, actual: string): boolean {
+  if (!/^https:\/\/(?:www\.)?forum\.ge(?:\/(?:index\.php)?)?(?:[?#]|$)/i.test(actual)) return false;
+  const expected = queryOf(requested);
+  const received = queryOf(actual);
+  received.delete('s');
+  return (
+    expected.size === received.size &&
+    [...expected].every(([key, value]) => received.get(key) === value)
+  );
+}
+
+function isRedirectFailure(error: unknown): boolean {
+  const cause = error instanceof Error ? error.cause : null;
+  return /redirect/i.test(`${String(error)} ${String(cause ?? '')}`);
+}
+
+const CHALLENGE_PAGE = /<title>\s*Just a moment|\/cdn-cgi\/challenge-platform\//i;
+
+async function isBrowserCheck(response: Response): Promise<boolean> {
+  if (response.headers.get('cf-mitigated') === 'challenge') return true;
+  if (response.status !== 403 && response.status !== 503) return false;
+  return CHALLENGE_PAGE.test(await response.text());
+}
+
+export async function fetchPage(url: string, signal?: AbortSignal): Promise<string> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    abort();
+  }, TIMEOUT_MS);
+
+  try {
+    // Cloudflare rejects the clearance cookie when it arrives with another User-Agent.
+    await browserSession.hydrate();
+    const userAgent = browserSession.userAgent();
+    const recentlyVerified = browserSession.isRecentlyVerified();
+    const response = await fetch(url, {
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'ka,en;q=0.8',
+        ...(userAgent ? { 'User-Agent': userAgent } : {}),
+      },
+      // The site redirects some requests to pages robots.txt disallows, so never follow.
+      redirect: 'error',
+      signal: controller.signal,
+    });
+    if (await isBrowserCheck(response)) {
+      throw new ForumError(
+        'blocked',
+        'The forum asked for a browser check',
+        url,
+        recentlyVerified,
+      );
+    }
+    if (!response.ok) {
+      throw new ForumError('http', `The forum answered with status ${response.status}`, url);
+    }
+    if (response.url && !isSamePage(url, response.url)) {
+      throw new ForumError('http', 'The forum redirected to a different page', url);
+    }
+    return await response.text();
+  } catch (error) {
+    // A caller's own cancellation is not a failure to report.
+    if (error instanceof ForumError || signal?.aborted) throw error;
+    if (timedOut) throw new ForumError('network', 'The forum took too long to answer', url);
+    if (isRedirectFailure(error)) {
+      throw new ForumError('http', 'The forum redirected to a different page', url);
+    }
+    throw new ForumError('network', 'Could not reach the forum', url);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
+}

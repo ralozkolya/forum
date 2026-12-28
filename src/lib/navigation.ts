@@ -1,0 +1,85 @@
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { Linking, Share } from 'react-native';
+
+import { forumUrl, parseForumLink } from '@/api';
+import type { ForumSummary } from '@/models/types';
+
+import { snackbarMessage } from './store';
+import { strings } from './strings';
+
+const DISALLOWED_BY_ROBOTS = /[?&;](?:view=get(?:last|new)post|act=(?:print|search))\b/i;
+
+export function isAllowedUrl(url: string): boolean {
+  return !(/^https?:\/\/(?:[\w-]+\.)*forum\.ge\b/i.test(url) && DISALLOWED_BY_ROBOTS.test(url));
+}
+
+export function openTopic(id: number, options: { title?: string | null; offset?: number } = {}) {
+  router.push({
+    pathname: '/topic/[id]',
+    params: {
+      id: String(id),
+      ...(options.title ? { title: options.title } : {}),
+      ...(options.offset ? { offset: String(options.offset) } : {}),
+    },
+  });
+}
+
+export function openForum(id: number, name?: string) {
+  router.push({ pathname: '/forum/[id]', params: { id: String(id), ...(name ? { name } : {}) } });
+}
+
+export function openCategory(id: number) {
+  router.push({ pathname: '/category/[id]', params: { id: String(id) } });
+}
+
+export function openVerification(url: string | null) {
+  router.push({ pathname: '/verify', params: url ? { url } : {} });
+}
+
+export async function openInBrowser(url: string) {
+  try {
+    if (!isAllowedUrl(url)) throw new Error('disallowed by robots.txt');
+    if (/^https?:/i.test(url)) {
+      await WebBrowser.openBrowserAsync(url);
+    } else {
+      await Linking.openURL(url);
+    }
+  } catch {
+    snackbarMessage.set(strings.linkFailed);
+  }
+}
+
+export function openForumSummary(forum: ForumSummary) {
+  if (forum.redirect?.kind === 'category') {
+    openCategory(forum.redirect.id);
+  } else if (forum.redirect?.kind === 'external') {
+    void openInBrowser(forumUrl(forum.id));
+  } else {
+    openForum(forum.id, forum.name);
+  }
+}
+
+export function openLink(href: string) {
+  const link = parseForumLink(href);
+  switch (link?.kind) {
+    case 'topic':
+      return openTopic(link.id, { offset: link.offset });
+    case 'forum':
+      return openForum(link.id);
+    case 'category':
+      return openCategory(link.id);
+    case 'home':
+      return router.dismissTo('/');
+    default:
+      return void openInBrowser(href);
+  }
+}
+
+export async function shareUrl(url: string, title?: string) {
+  try {
+    await Share.share({ message: title ? `${title}\n${url}` : url });
+  } catch {
+    snackbarMessage.set(strings.linkFailed);
+  }
+}

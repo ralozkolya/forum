@@ -1,0 +1,133 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo } from 'react';
+import { FlatList, RefreshControl } from 'react-native';
+import { ProgressBar } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { lastPageOffset, POSTS_PER_PAGE, topicUrl } from '@/api';
+import { OverflowMenu } from '@/components/OverflowMenu';
+import { Pager } from '@/components/Pager';
+import { buildTopicItems, TopicListRow, type TopicListItem } from '@/components/post/TopicListRow';
+import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/states';
+import { useManualRefresh } from '@/hooks/useManualRefresh';
+import { useTopicPage } from '@/hooks/useTopicPage';
+import { openInBrowser, shareUrl } from '@/lib/navigation';
+import { strings } from '@/lib/strings';
+import type { TopicPage } from '@/models/types';
+
+const keyExtractor = (item: TopicListItem) => item.key;
+const renderItem = ({ item }: { item: TopicListItem }) => <TopicListRow item={item} />;
+
+function parseOffset(value: string | undefined): number {
+  const offset = Number(value);
+  return Number.isInteger(offset) && offset > 0 ? offset : 0;
+}
+
+export default function TopicScreen() {
+  const params = useLocalSearchParams<{ id: string; title?: string; offset?: string }>();
+  const id = Number(params.id);
+  const offset = parseOffset(params.offset);
+  const query = useTopicPage(id, offset);
+  const { data, error, isPlaceholderData } = query;
+  const { refreshing, onRefresh } = useManualRefresh(query.refetch);
+
+  const title = data?.topic.title ?? params.title ?? strings.topic.title;
+  const url = topicUrl(id, offset);
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title,
+          headerRight: () => (
+            <OverflowMenu
+              actions={[
+                {
+                  title: strings.openInBrowser,
+                  icon: 'open-in-new',
+                  onPress: () => void openInBrowser(url),
+                },
+                {
+                  title: strings.share,
+                  icon: 'share-variant',
+                  onPress: () => void shareUrl(url, title),
+                },
+                { title: strings.refresh, icon: 'refresh', onPress: onRefresh },
+              ]}
+            />
+          ),
+        }}
+      />
+      {data ? (
+        <>
+          {isPlaceholderData ? <ProgressBar indeterminate /> : null}
+          {error ? (
+            <InlineError message={strings.refreshFailed} error={error} onRetry={onRefresh} />
+          ) : null}
+          <PostList
+            // Remounting puts the new page at its top without scrolling through the old one.
+            key={data.pagination.offset}
+            page={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+          <TopicPager page={data} offset={offset} pending={isPlaceholderData} />
+        </>
+      ) : error ? (
+        <ErrorState error={error} url={url} onRetry={() => void query.refetch()} />
+      ) : (
+        <LoadingState />
+      )}
+    </>
+  );
+}
+
+interface PostListProps {
+  page: TopicPage;
+  refreshing: boolean;
+  onRefresh: () => void;
+}
+
+function PostList({ page, refreshing, onRefresh }: PostListProps) {
+  const insets = useSafeAreaInsets();
+  const items = useMemo(() => buildTopicItems(page), [page]);
+  const hasPager = page.pagination.totalPages > 1;
+  return (
+    <FlatList
+      testID="post-list"
+      style={{ flex: 1 }}
+      data={items}
+      keyExtractor={keyExtractor}
+      renderItem={renderItem}
+      windowSize={11}
+      ListFooterComponent={
+        page.posts.length === 0 ? <EmptyState message={strings.topic.empty} /> : undefined
+      }
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={{ paddingBottom: 8 + (hasPager ? 0 : insets.bottom) }}
+    />
+  );
+}
+
+interface TopicPagerProps {
+  page: TopicPage;
+  offset: number;
+  pending: boolean;
+}
+
+function TopicPager({ page, offset, pending }: TopicPagerProps) {
+  const { currentPage, totalItems, totalPages } = page.pagination;
+  const perPage = page.pagination.perPage || POSTS_PER_PAGE;
+  if (totalPages <= 1) return null;
+
+  const goTo = (target: number) => {
+    const next =
+      target >= totalPages ? lastPageOffset(totalItems, perPage) : (target - 1) * perPage;
+    router.setParams({ offset: String(next) });
+  };
+  // While the next page loads the data is still the previous page's; show the requested number.
+  const shownPage = pending
+    ? Math.min(totalPages, Math.floor(offset / perPage) + 1)
+    : currentPage;
+  return <Pager page={shownPage} totalPages={totalPages} onChange={goTo} />;
+}

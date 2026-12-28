@@ -1,0 +1,79 @@
+import { load } from 'cheerio/slim';
+
+import type { ForumPage, ForumSummary, TopicSummary } from '@/models/types';
+
+import { POSTS_PER_PAGE, TOPICS_PER_PAGE } from './constants';
+import { parseSiteDate } from './dates';
+import { unrecognisedPage } from './errorPage';
+import { cleanText, parseCount, queryId, type Selection } from './html';
+import { parseBreadcrumbs, parseForumRow, parsePager, parseUser } from './shared';
+
+function parseTopicRow(anchor: Selection): TopicSummary | null {
+  const id = queryId(anchor.attr('href'), 'showtopic');
+  if (id === null) return null;
+  const titleCell = anchor.closest('td');
+  const cells = titleCell.closest('tr').children('td');
+  const statusIcon = cells.eq(0).find('img').attr('src') ?? '';
+  const pinIcon = cells.eq(1).find('img').attr('src') ?? '';
+  const replyCount = parseCount(cells.eq(4).text());
+  return {
+    id,
+    title: cleanText(anchor.text()),
+    description: cleanText(titleCell.children('span.desc').first().text()) || null,
+    pinned: pinIcon.includes('f_pinned'),
+    locked: statusIcon.includes('f_closed'),
+    // A closed poll shows the lock as its status icon, so the title icon matters too.
+    poll:
+      statusIcon.includes('f_poll') || titleCell.find('img[src*="/icons/poll.gif"]').length > 0,
+    movedToForumId: statusIcon.includes('f_moved') ? queryId(anchor.attr('href'), 'f') : null,
+    starter: parseUser(cells.eq(3)),
+    startedAt: parseSiteDate(anchor.attr('title')),
+    replyCount,
+    viewCount: parseCount(cells.eq(5).text()),
+    lastPostAt: parseSiteDate(cells.eq(6).text()),
+    lastPoster: parseUser(cells.eq(6)),
+    pageCount: Math.ceil(((replyCount ?? 0) + 1) / POSTS_PER_PAGE),
+  };
+}
+
+export function parseForum(html: string, requestedOffset: number): ForumPage {
+  const $ = load(html);
+  const form = $('form[method="post"][action*="act=SF"]').first();
+  const breadcrumbs = parseBreadcrumbs($);
+  const self = breadcrumbs.filter((crumb) => crumb.kind === 'forum').pop();
+  const forumId = queryId(form.attr('action'), 'f') ?? self?.id ?? null;
+  if (!form.length || forumId === null) throw unrecognisedPage(html, 'topic list');
+
+  const topics = form
+    .find('a[title^="This topic was started"]')
+    .toArray()
+    .map((anchor) => parseTopicRow($(anchor)))
+    .filter((topic): topic is TopicSummary => topic !== null);
+
+  const subforums = $('div.tableborder tr')
+    .toArray()
+    .filter((row) => $(row).closest('form').length === 0)
+    .map((row) => parseForumRow($, $(row)))
+    .filter((forum): forum is ForumSummary => forum !== null);
+
+  const pager = parsePager(html);
+  const shown = /Showing\s+\d+\s+of\s+(\d+)\s+topics/.exec(form.text());
+  const perPage = pager?.perPage ?? TOPICS_PER_PAGE;
+  const totalItems = pager?.totalItems ?? (shown ? Number(shown[1]) : topics.length);
+  const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+
+  return {
+    forum: { id: forumId, name: self?.name ?? cleanText(form.find('.maintitle').first().text()) },
+    breadcrumbs,
+    subforums,
+    topics,
+    pagination: {
+      offset: requestedOffset,
+      perPage,
+      totalItems,
+      currentPage:
+        pager?.currentPage ?? Math.min(totalPages, Math.floor(requestedOffset / perPage) + 1),
+      totalPages,
+    },
+  };
+}

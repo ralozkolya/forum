@@ -1,0 +1,87 @@
+import type { BlockNode, ForumPage, ForumSummary, Post, TopicPage, TopicSummary } from '@/models/types';
+
+export const paragraph = (text: string): BlockNode => ({
+  type: 'paragraph',
+  children: [{ type: 'text', text }],
+});
+
+export const buildForum = (overrides: Partial<ForumSummary> = {}): ForumSummary => ({
+  id: 1,
+  name: 'General',
+  description: null,
+  topicCount: 1200,
+  postCount: 34_000,
+  subforums: [],
+  lastPost: null,
+  redirect: null,
+  ...overrides,
+});
+
+export const buildTopic = (overrides: Partial<TopicSummary> = {}): TopicSummary => ({
+  id: 1,
+  title: 'Topic',
+  description: null,
+  pinned: false,
+  locked: false,
+  poll: false,
+  movedToForumId: null,
+  starter: { id: 1, name: 'starter' },
+  startedAt: null,
+  replyCount: 3,
+  viewCount: 12_431,
+  lastPostAt: null,
+  lastPoster: null,
+  pageCount: 1,
+  ...overrides,
+});
+
+export const buildForumPage = (
+  topics: TopicSummary[],
+  offset = 0,
+  totalItems = topics.length,
+): ForumPage => ({
+  forum: { id: 5, name: 'Cars' },
+  breadcrumbs: [],
+  subforums: [],
+  topics,
+  pagination: {
+    offset,
+    perPage: 40,
+    totalItems,
+    currentPage: offset / 40 + 1,
+    totalPages: Math.max(1, Math.ceil(totalItems / 40)),
+  },
+});
+
+export const buildPost = (overrides: Partial<Post> = {}): Post => ({
+  id: 100,
+  number: 1,
+  date: null,
+  author: {
+    id: 7,
+    name: 'nino',
+    title: null,
+    group: 'Members',
+    avatarUrl: null,
+    postCount: null,
+    joined: null,
+  },
+  body: [paragraph('Hello')],
+  signature: null,
+  edited: null,
+  ...overrides,
+});
+
+export const buildTopicPage = (posts: Post[], offset = 0, totalItems = posts.length): TopicPage => ({
+  topic: { id: 9, title: 'Best cars', description: 'All about cars', forumId: 5 },
+  breadcrumbs: [],
+  poll: null,
+  posts,
+  pagination: {
+    offset,
+    perPage: 15,
+    totalItems,
+    currentPage: offset / 15 + 1,
+    totalPages: Math.max(1, Math.ceil(totalItems / 15)),
+  },
+});

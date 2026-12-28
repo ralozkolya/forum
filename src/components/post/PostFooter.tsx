@@ -1,0 +1,44 @@
+import { memo } from 'react';
+import { View } from 'react-native';
+import { Divider, Text, useTheme } from 'react-native-paper';
+
+import { formatDateTime } from '@/lib/format';
+import { strings } from '@/lib/strings';
+import type { Post } from '@/models/types';
+
+import { BodyStyleContext } from '../body/bodyContext';
+import { PostBody } from '../body/PostBody';
+import { Collapsible } from '../Collapsible';
+import { cardStyles } from './cardStyles';
+
+const COLLAPSED_SIGNATURE_HEIGHT = 54;
+const SIGNATURE_FONT_SIZE = 12;
+
+export const PostFooter = memo(function PostFooter({ post }: { post: Post }) {
+  const { colors } = useTheme();
+  const { edited, signature } = post;
+  return (
+    <View style={[cardStyles.bottom, { backgroundColor: colors.elevation.level1 }]}>
+      {edited ? (
+        <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>
+          {strings.topic.edited(
+            edited.by,
+            edited.date === null ? null : formatDateTime(edited.date),
+          )}
+        </Text>
+      ) : null}
+      {signature && signature.length > 0 ? (
+        <>
+          <Divider />
+          <BodyStyleContext
+            value={{ fontSize: SIGNATURE_FONT_SIZE, color: colors.onSurfaceVariant }}
+          >
+            <Collapsible collapsedHeight={COLLAPSED_SIGNATURE_HEIGHT} testID="signature-content">
+              <PostBody blocks={signature} />
+            </Collapsible>
+          </BodyStyleContext>
+        </>
+      ) : null}
+    </View>
+  );
+});
