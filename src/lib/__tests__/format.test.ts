@@ -41,8 +41,14 @@ test.each([
   expect(formatCompactNumber(value)).toBe(expected);
 });
 
-test('formatDateTime shows date and time', () => {
-  const shown = formatDateTime(new Date(2026, 5, 15, 14, 7).getTime());
+test.each([
+  [14, 7, '14:07'],
+  [0, 5, '00:05'],
+  [12, 30, '12:30'],
+  [23, 59, '23:59'],
+])('formatDateTime shows %d:%d on a 24-hour clock', (hour, minute, clock) => {
+  const shown = formatDateTime(new Date(2026, 5, 15, hour, minute).getTime());
   expect(shown).toMatch(/2026/);
-  expect(shown).toMatch(/07/);
+  expect(shown.endsWith(`, ${clock}`)).toBe(true);
+  expect(shown).not.toMatch(/am|pm/i);
 });

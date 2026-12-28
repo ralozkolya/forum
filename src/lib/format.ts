@@ -16,14 +16,17 @@ export function formatShortDate(timestamp: Timestamp, now: Timestamp = Date.now(
   });
 }
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
+// The clock is built by hand: locale formatting follows the device's 12-hour setting.
 export function formatDateTime(timestamp: Timestamp): string {
-  return new Date(timestamp).toLocaleString(undefined, {
+  const date = new Date(timestamp);
+  const day = date.toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   });
+  return `${day}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export function formatRelativeTime(timestamp: Timestamp, now: Timestamp = Date.now()): string {
