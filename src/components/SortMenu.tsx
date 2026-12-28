@@ -38,6 +38,8 @@ export function SortMenu({ sort, onChange }: Props) {
       visible={visible}
       onDismiss={() => setVisible(false)}
       anchorPosition="bottom"
+      // Paper adds the status bar height for Android, but edge-to-edge measurements already include it.
+      statusBarHeight={0}
       anchor={
         <IconButton
           icon="sort"
