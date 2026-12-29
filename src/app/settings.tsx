@@ -12,6 +12,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const language = useSetting('language');
   const facebookDirectPlay = useSetting('facebookDirectPlay');
+  const autoExpandTweets = useSetting('autoExpandTweets');
   const clock24 = useSetting('clock24');
   const relativeTimes = useSetting('relativeTimes');
   const timeZone = useSetting('timeZone');
@@ -61,6 +62,12 @@ export default function SettingsScreen() {
             description={strings.settings.facebookDirectPlay.description}
             value={facebookDirectPlay}
             onChange={(value) => void settings.set('facebookDirectPlay', value)}
+          />
+          <SwitchRow
+            title={strings.settings.autoExpandTweets.title}
+            description={strings.settings.autoExpandTweets.description}
+            value={autoExpandTweets}
+            onChange={(value) => void settings.set('autoExpandTweets', value)}
           />
         </List.Section>
       </ScrollView>

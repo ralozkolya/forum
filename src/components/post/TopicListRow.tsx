@@ -5,6 +5,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { topicUrl } from '@/api';
 import type { BlockNode, Poll, Post, TopicInfo, TopicPage } from '@/models/types';
 
+import { BlockPathContext } from '../body/bodyContext';
 import { Block } from '../body/PostBody';
 import { PollCard } from '../PollCard';
 import { cardStyles } from './cardStyles';
@@ -37,6 +38,10 @@ export function buildTopicItems({ topic, poll, posts, pagination }: TopicPage): 
 }
 
 export const TopicListRow = memo(function TopicListRow({ item }: { item: TopicListItem }) {
+  return <BlockPathContext value={item.key}>{renderRow(item)}</BlockPathContext>;
+});
+
+function renderRow(item: TopicListItem) {
   switch (item.type) {
     case 'intro':
       return <TopicIntro topic={item.topic} />;
@@ -49,7 +54,7 @@ export const TopicListRow = memo(function TopicListRow({ item }: { item: TopicLi
     case 'footer':
       return <PostFooter post={item.post} />;
   }
-});
+}
 
 function PostBlock({ block }: { block: BlockNode }) {
   const { colors } = useTheme();

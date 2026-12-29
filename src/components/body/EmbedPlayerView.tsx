@@ -1,35 +1,28 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AppState,
-  BackHandler,
   StyleSheet,
   View,
   type LayoutChangeEvent,
   type LayoutRectangle,
 } from 'react-native';
-import { Button, Text, useTheme } from 'react-native-paper';
 import { WebView, type WebViewProps } from 'react-native-webview';
 
+import { useEmbedWebView } from '@/hooks/useEmbedWebView';
 import {
-  EXIT_FULLSCREEN_SCRIPT,
   FACEBOOK_SCRIPT,
-  FULLSCREEN_OFF,
-  FULLSCREEN_ON,
   PLAYER_ORIGIN,
   playerArea,
   playerHtml,
-  playerNavigation,
   type EmbedPlayer,
 } from '@/lib/embedPlayer';
 import { withPluginWidth } from '@/lib/facebookVideo';
 import { useStrings } from '@/lib/i18n';
-import { openInBrowser } from '@/lib/navigation';
 import { useSetting } from '@/lib/settings';
 import type { EmbedProvider } from '@/models/types';
 
-// Everything has to reach onShouldStartLoadWithRequest; WebView opens the rest in external apps.
-const ORIGIN_WHITELIST = ['*'];
+import { EmbedFailure } from './EmbedFailure';
 
 type PlayerSource = { uri: string } | { html: string; baseUrl: string };
 
@@ -48,15 +41,12 @@ interface Props {
 
 export function EmbedPlayerView({ player, provider, url, onStop }: Props) {
   const strings = useStrings();
-  const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
   const [box, setBox] = useState<LayoutRectangle | null>(null);
   const [facebookSource, setFacebookSource] = useState<PlayerSource | null>(null);
   const facebookDirectPlay = useSetting('facebookDirectPlay');
   // Kept from the start: a later change of the setting must not restart a playing video.
   const [direct] = useState(facebookDirectPlay);
-  const webView = useRef<WebView<object>>(null);
 
   // Runs on unmount too, which covers a row scrolled out of the list.
   useFocusEffect(useCallback(() => onStop, [onStop]));
@@ -69,70 +59,22 @@ export function EmbedPlayerView({ player, provider, url, onStop }: Props) {
     return () => subscription.remove();
   }, [onStop]);
 
-  // The library does not handle Back in fullscreen, so it would leave the topic instead.
-  useEffect(() => {
-    if (!fullscreen) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      webView.current?.injectJavaScript(EXIT_FULLSCREEN_SCRIPT);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [fullscreen]);
+  const { webViewRef, webViewProps, fail } = useEmbedWebView({
+    pluginUrl: facebookSource && 'uri' in facebookSource ? facebookSource.uri : undefined,
+    onEscape: onStop,
+    onFail: () => setFailed(true),
+  });
 
   if (failed) {
-    return (
-      <View style={styles.failed}>
-        <Text variant="bodyMedium" style={[styles.centered, { color: colors.onSurfaceVariant }]}>
-          {strings.body.videoFailed}
-        </Text>
-        <Button onPress={() => void openInBrowser(url)}>{strings.openInBrowser}</Button>
-      </View>
-    );
+    return <EmbedFailure message={strings.body.videoFailed} url={url} style={styles.failed} />;
   }
-
-  const fail = () => {
-    setFailed(true);
-    setFullscreen(false);
-  };
-
-  const navigation = (target: string, isTopFrame?: boolean) =>
-    playerNavigation(
-      target,
-      isTopFrame,
-      facebookSource && 'uri' in facebookSource ? facebookSource.uri : undefined,
-    );
-
-  const webViewProps: WebViewProps = {
-    originWhitelist: ORIGIN_WHITELIST,
-    onShouldStartLoadWithRequest: ({ url: target, isTopFrame }) => {
-      const decision = navigation(target, isTopFrame);
-      if (decision === 'browser') void openInBrowser(target);
-      return decision === 'allow';
-    },
-    onOpenWindow: ({ nativeEvent: { targetUrl } }) => {
-      if (playerNavigation(targetUrl) === 'browser') void openInBrowser(targetUrl);
-    },
-    onLoadStart: ({ nativeEvent }) => {
-      // Android lets a navigation through when JS takes over 250 ms to answer.
-      if (navigation(nativeEvent.url) === 'browser') onStop();
-    },
-    onMessage: ({ nativeEvent: { data } }) => {
-      if (data === FULLSCREEN_ON) setFullscreen(true);
-      else if (data === FULLSCREEN_OFF) setFullscreen(false);
-    },
-    onError: fail,
-    onRenderProcessGone: fail,
-    allowsFullscreenVideo: true,
-    mediaPlaybackRequiresUserAction: false,
-    allowFileAccess: false,
-    domStorageEnabled: true,
-  };
 
   if (provider !== 'facebook') {
     return (
       <WebView
         {...webViewProps}
-        ref={webView}
+        ref={webViewRef}
+        mediaPlaybackRequiresUserAction={false}
         testID="embed-player"
         style={styles.player}
         source={wrapped(player)}
@@ -169,7 +111,8 @@ export function EmbedPlayerView({ player, provider, url, onStop }: Props) {
         <WebView
           {...webViewProps}
           {...modeProps}
-          ref={webView}
+          ref={webViewRef}
+          mediaPlaybackRequiresUserAction={false}
           testID="embed-player"
           containerStyle={[styles.area, playerArea(box, player.aspectRatio)]}
           style={styles.player}
@@ -190,6 +133,5 @@ const styles = StyleSheet.create({
   },
   // Undoes the container's own flex: 1, which would override the height.
   area: { flex: 0 },
-  failed: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16 },
-  centered: { textAlign: 'center' },
+  failed: { flex: 1 },
 });

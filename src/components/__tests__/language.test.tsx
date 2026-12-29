@@ -50,7 +50,7 @@ test('changing the language updates an open topic without losing its state', asy
   await renderWithProviders(<TopicScreen />);
   expect(await screen.findByText('Edited by mod · Mar 4, 2019, 09:05')).toBeOnTheScreen();
   // Shows the date with its time, which is state of a memoized list row.
-  await fireEvent(screen.getByLabelText('Mar 4, 2019, 09:05'), 'longPress');
+  await fireEvent.press(screen.getByLabelText('Mar 4, 2019, 09:05'));
 
   await act(() => settings.set('language', 'ka'));
   expect(screen.getByText('ბოლო ცვლილება: mod · 4 მარ. 2019, 09:05')).toBeOnTheScreen();

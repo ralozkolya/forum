@@ -22,6 +22,12 @@ export const FULLSCREEN_ON = 'fullscreen:on';
 export const FULLSCREEN_OFF = 'fullscreen:off';
 export const EXIT_FULLSCREEN_SCRIPT = 'document.exitFullscreen(); true;';
 export const FACEBOOK_SCRIPT = facebookPlayerScript(FULLSCREEN_ON, FULLSCREEN_OFF);
+// For the wrapper pages, whose top document is ours.
+export const FULLSCREEN_SCRIPT = `document.addEventListener('fullscreenchange', function () {
+  window.ReactNativeWebView.postMessage(
+    document.fullscreenElement ? '${FULLSCREEN_ON}' : '${FULLSCREEN_OFF}'
+  );
+});`;
 
 const DEFAULT_RATIO = 16 / 9;
 
@@ -88,11 +94,7 @@ iframe {
 <body>
 <iframe src="${escapeAttribute(src)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
 <script>
-document.addEventListener('fullscreenchange', function () {
-  window.ReactNativeWebView.postMessage(
-    document.fullscreenElement ? '${FULLSCREEN_ON}' : '${FULLSCREEN_OFF}'
-  );
-});
+${FULLSCREEN_SCRIPT}
 </script>
 </body>
 </html>`;

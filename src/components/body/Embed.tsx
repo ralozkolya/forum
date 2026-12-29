@@ -1,17 +1,30 @@
 import { Image } from 'expo-image';
-import { useCallback, useId, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Card, Icon, IconButton, MD3DarkTheme, Text, useTheme } from 'react-native-paper';
+import { use, useCallback, useId, type ReactNode } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import {
+  Card,
+  Icon,
+  IconButton,
+  MD3DarkTheme,
+  Text,
+  TouchableRipple,
+  useTheme,
+} from 'react-native-paper';
 
 import { useFacebookVideo } from '@/hooks/useFacebookVideo';
 import { embedPlayer, type EmbedPlayer } from '@/lib/embedPlayer';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser } from '@/lib/navigation';
+import { useSetting } from '@/lib/settings';
 import { activePlayerId, useStore } from '@/lib/store';
+import { tweetId } from '@/lib/tweet';
+import { setTweetExpanded, tweetCard, useTweetExpanded } from '@/lib/tweetCards';
 import type { BlockNode, EmbedProvider } from '@/models/types';
 
 import { MAX_WINDOW_SHARE } from './BodyImage';
+import { BlockPathContext } from './bodyContext';
 import { EmbedPlayerView } from './EmbedPlayerView';
+import { TweetView } from './TweetView';
 
 type EmbedNode = Extract<BlockNode, { type: 'embed' }>;
 
@@ -33,6 +46,8 @@ export function Embed({ node }: { node: EmbedNode }) {
   const strings = useStrings();
   const player = embedPlayer(node);
   if (player) return <VideoCard node={node} player={player} />;
+  const tweet = node.provider === 'twitter' ? tweetId(node.url) : null;
+  if (tweet) return <Tweet node={node} id={tweet} />;
   return (
     <Card
       mode="outlined"
@@ -107,15 +122,53 @@ function VideoCard({ node, player: posted }: { node: EmbedNode; player: EmbedPla
         )}
       </View>
       <Caption node={node}>
-        <IconButton
-          icon="open-in-new"
-          size={20}
-          style={styles.open}
-          accessibilityLabel={strings.openInBrowser}
-          onPress={() => void openInBrowser(url)}
-        />
+        <OpenButton url={url} style={styles.open} />
       </Caption>
     </Card>
+  );
+}
+
+function Tweet({ node, id }: { node: EmbedNode; id: string }) {
+  const strings = useStrings();
+  const { colors } = useTheme();
+  const card = tweetCard(id, use(BlockPathContext));
+  const autoExpand = useSetting('autoExpandTweets');
+  const expanded = useTweetExpanded(card, autoExpand);
+  return (
+    <Card mode="outlined">
+      <View style={styles.tweetHeader}>
+        <TouchableRipple
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? strings.body.hideTweet : strings.body.showTweet}
+          accessibilityState={{ expanded }}
+          onPress={() => setTweetExpanded(card, !expanded)}
+          style={styles.tweetToggle}
+        >
+          <Caption node={node}>
+            <Icon
+              source={expanded ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color={colors.onSurfaceVariant}
+            />
+          </Caption>
+        </TouchableRipple>
+        <OpenButton url={node.url} style={styles.tweetOpen} />
+      </View>
+      {expanded ? <TweetView key={card.key} card={card} url={node.url} /> : null}
+    </Card>
+  );
+}
+
+function OpenButton({ url, style }: { url: string; style: ViewStyle }) {
+  const strings = useStrings();
+  return (
+    <IconButton
+      icon="open-in-new"
+      size={20}
+      style={style}
+      accessibilityLabel={strings.openInBrowser}
+      onPress={() => void openInBrowser(url)}
+    />
   );
 }
 
@@ -140,4 +193,7 @@ const styles = StyleSheet.create({
   host: { flex: 1 },
   // Keeps the button's full touch area without making the row taller than on other cards.
   open: { margin: -8 },
+  tweetHeader: { flexDirection: 'row', alignItems: 'center' },
+  tweetToggle: { flex: 1 },
+  tweetOpen: { margin: 4 },
 });

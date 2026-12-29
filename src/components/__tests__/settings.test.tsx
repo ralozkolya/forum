@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { BackHandler } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
@@ -19,6 +20,7 @@ import { setScreenFocused } from '@/lib/testing/mockRouter';
 import { renderWithProviders } from '@/lib/testing/render';
 
 jest.mock('@/api', () => jest.requireActual('@/lib/testing/mockApi').mockApi);
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 jest.mock('expo-router', () => jest.requireActual('@/lib/testing/mockRouter').mockRouter);
 jest.mock('react-native-webview', () => jest.requireActual('@/lib/testing/mockWebView').mockWebView);
 
@@ -43,6 +45,17 @@ describe('Settings', () => {
 
     await fireEvent.press(row());
     expect(row()).toBeChecked();
+  });
+
+  test('the tweet row shows the setting, changes it and stores it', async () => {
+    await settings.set('autoExpandTweets', true);
+    await renderWithProviders(<SettingsScreen />);
+    const row = () => screen.getByRole('switch', { name: /Show tweets automatically/ });
+    expect(row()).toBeChecked();
+    await fireEvent.press(row());
+    expect(row()).not.toBeChecked();
+    expect(settings.store.get().autoExpandTweets).toBe(false);
+    expect(await storedSettings()).toMatchObject({ autoExpandTweets: false });
   });
 
   test('choosing a language changes the open page at once and stores the choice', async () => {
@@ -126,7 +139,7 @@ describe('Date and time settings', () => {
 
     await fireEvent.press(switchRow('Relative times'));
     expect(switchRow('Relative times')).not.toBeChecked();
-    await fireEvent(screen.getByText(EXACT), 'longPress');
+    await fireEvent.press(screen.getByText(EXACT));
     expect(screen.getByText(EXACT)).toBeOnTheScreen();
     expect(screen.getByText('Jan 10, 16:30 · gio')).toBeOnTheScreen();
     expect(screen.getByText('Jan 10, 16:30 · ana')).toBeOnTheScreen();
@@ -192,6 +205,15 @@ describe('Home drawer', () => {
     expect(offset()).toBe(0);
     await fireEvent.press(screen.getByText('Settings'));
     expect(router.push).toHaveBeenCalledWith('/settings');
+    await settle();
+    expect(offset()).toBeLessThan(0);
+  });
+
+  test('the GitHub link closes it and opens the repository in the browser', async () => {
+    await openMenu();
+    await fireEvent.press(screen.getByText('GitHub'));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://github.com/ralozkolya/forum');
+    expect(router.push).not.toHaveBeenCalled();
     await settle();
     expect(offset()).toBeLessThan(0);
   });

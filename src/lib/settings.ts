@@ -11,6 +11,7 @@ export type TimeZone = (typeof TIME_ZONES)[number];
 export interface Settings {
   language: Language;
   facebookDirectPlay: boolean;
+  autoExpandTweets: boolean;
   clock24: boolean;
   relativeTimes: boolean;
   timeZone: TimeZone;
@@ -21,6 +22,7 @@ export type SettingsStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem'>;
 export const DEFAULT_SETTINGS: Settings = {
   language: 'ka',
   facebookDirectPlay: true,
+  autoExpandTweets: true,
   clock24: true,
   relativeTimes: true,
   timeZone: 'device',
@@ -37,12 +39,12 @@ function parseStored(raw: string | null): Partial<Settings> {
   if (!raw) return {};
   const value: unknown = JSON.parse(raw);
   if (typeof value !== 'object' || value === null) return {};
-  const { language, facebookDirectPlay, clock24, relativeTimes, timeZone } = value as Partial<
-    Record<keyof Settings, unknown>
-  >;
+  const { language, facebookDirectPlay, autoExpandTweets, clock24, relativeTimes, timeZone } =
+    value as Partial<Record<keyof Settings, unknown>>;
   return {
     ...(isLanguage(language) && { language }),
     ...(typeof facebookDirectPlay === 'boolean' && { facebookDirectPlay }),
+    ...(typeof autoExpandTweets === 'boolean' && { autoExpandTweets }),
     ...(typeof clock24 === 'boolean' && { clock24 }),
     ...(typeof relativeTimes === 'boolean' && { relativeTimes }),
     ...(isTimeZone(timeZone) && { timeZone }),

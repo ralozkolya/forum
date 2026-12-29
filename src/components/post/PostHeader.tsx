@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { memo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Text, useTheme } from 'react-native-paper';
 
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -28,20 +28,29 @@ function PostAvatar({ url }: { url: string | null }) {
   );
 }
 
+const DATE_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 16 };
+
 function PostDate({ date }: { date: number }) {
   const format = useDateFormat();
   const { colors } = useTheme();
   const [absolute, setAbsolute] = useState(false);
   const exact = formatDateTime(date, format);
   return (
-    <Text
-      variant="labelSmall"
-      style={{ color: colors.onSurfaceVariant }}
-      accessibilityLabel={exact}
-      onLongPress={format.relativeTimes ? () => setAbsolute(!absolute) : undefined}
+    // A screen reader always gets the exact time, so the toggle is not offered to it.
+    <Pressable
+      accessible={false}
+      hitSlop={DATE_HIT_SLOP}
+      disabled={!format.relativeTimes}
+      onPress={() => setAbsolute(!absolute)}
     >
-      {absolute || !format.relativeTimes ? exact : formatRelativeTime(date, format)}
-    </Text>
+      <Text
+        variant="labelSmall"
+        style={{ color: colors.onSurfaceVariant }}
+        accessibilityLabel={exact}
+      >
+        {absolute || !format.relativeTimes ? exact : formatRelativeTime(date, format)}
+      </Text>
+    </Pressable>
   );
 }
 

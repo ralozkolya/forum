@@ -11,4 +11,6 @@ export const BodyStyleContext = createContext<BodyStyle>({
   fontSize: DEFAULT_FONT_SIZE,
   color: null,
 });
+// Where a block is in the topic, so that a row can find its state again after it was unmounted.
+export const BlockPathContext = createContext('');
 export const QuoteDepthContext = createContext(0);

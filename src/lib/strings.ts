@@ -15,6 +15,7 @@ export const en = {
   share: 'Share',
   more: 'More options',
   openMenu: 'Open menu',
+  github: 'GitHub',
   openInBrowser: 'Open in browser',
   loading: 'Loading',
   showMore: 'Show more',
@@ -74,6 +75,11 @@ export const en = {
       title: 'Play Facebook videos with one tap',
       description:
         "Loads Facebook's player directly, which lets Facebook store cookies in this app. When off, the player is isolated: it cannot store cookies and needs a second tap to play.",
+    },
+    autoExpandTweets: {
+      title: 'Show tweets automatically',
+      description:
+        'Loads tweets together with the page, which contacts Twitter for every tweet in a topic. When off, a tweet loads only after you tap it.',
     },
   },
 
@@ -149,6 +155,9 @@ export const en = {
     imageFailed: 'Image failed to load. Tap to open.',
     playVideo: 'Play video',
     videoFailed: 'This video could not be played here.',
+    showTweet: 'Show tweet',
+    hideTweet: 'Hide tweet',
+    tweetFailed: 'This tweet could not be shown here.',
     openEmbed: (host: string) => `Open ${host}`,
   },
 

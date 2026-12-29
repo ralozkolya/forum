@@ -139,3 +139,26 @@ describe('date and time', () => {
     });
   });
 });
+
+describe('automatic tweets', () => {
+  const autoExpand = (settings: ReturnType<typeof createSettings>) =>
+    settings.store.get().autoExpandTweets;
+
+  test('are on by default, and turning them off survives a restart', async () => {
+    const { storage } = memoryStorage();
+    const settings = createSettings(storage);
+    await settings.hydrate();
+    expect(autoExpand(settings)).toBe(true);
+    await settings.set('autoExpandTweets', false);
+    const restarted = createSettings(storage);
+    await restarted.hydrate();
+    expect(restarted.store.get()).toEqual({ ...DEFAULT_SETTINGS, autoExpandTweets: false });
+  });
+
+  test.each(['"false"', '0', 'null'])('the bad stored value %s falls back alone', async (bad) => {
+    const raw = `{"autoExpandTweets":${bad},"facebookDirectPlay":false}`;
+    const settings = createSettings(memoryStorage({ [KEY]: raw }).storage);
+    await settings.hydrate();
+    expect(settings.store.get()).toEqual({ ...DEFAULT_SETTINGS, facebookDirectPlay: false });
+  });
+});

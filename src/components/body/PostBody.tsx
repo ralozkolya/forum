@@ -7,17 +7,20 @@ import type { BlockNode } from '@/models/types';
 
 import { Collapsible } from '../Collapsible';
 import { BodyImage } from './BodyImage';
-import { BodyStyleContext, QuoteDepthContext } from './bodyContext';
+import { BlockPathContext, BodyStyleContext, QuoteDepthContext } from './bodyContext';
 import { Embed } from './Embed';
 import { Paragraph } from './Paragraph';
 
 const COLLAPSED_QUOTE_HEIGHT = 240;
 
 export const PostBody = memo(function PostBody({ blocks }: { blocks: BlockNode[] }) {
+  const path = use(BlockPathContext);
   return (
     <View style={styles.blocks}>
       {blocks.map((block, index) => (
-        <Block key={index} block={block} />
+        <BlockPathContext key={index} value={`${path}/${index}`}>
+          <Block block={block} />
+        </BlockPathContext>
       ))}
     </View>
   );
