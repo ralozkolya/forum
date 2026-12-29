@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { fetchForum, fetchHome, fetchTopic } from '@/api';
@@ -13,6 +13,7 @@ import {
   buildTopicPage,
   paragraph,
 } from '@/lib/testing/builders';
+import { pressMenuButton } from '@/lib/testing/menu';
 import { setRouteParams } from '@/lib/testing/mockRouter';
 import { renderWithProviders } from '@/lib/testing/render';
 import { ForumError } from '@/models/types';
@@ -70,20 +71,29 @@ describe('Home', () => {
 describe('Forum', () => {
   test('shows pinned and normal topics, then loads and de-duplicates the next page', async () => {
     setRouteParams({ id: '5', name: 'From params' });
-    mockForum.mockImplementation(async (_id, query) =>
-      query?.offset === 40
-        ? buildForumPage([buildTopic({ id: 2, title: 'Normal' }), buildTopic({ id: 3, title: 'Older' })], 40, 60)
-        : buildForumPage(
-            [
-              buildTopic({ id: 1, title: 'Rules', pinned: true }),
-              buildTopic({ id: 2, title: 'Normal', pageCount: 4, lastPageOffset: 45 }),
-            ],
-            0,
-            60,
-          ),
-    );
+    let finishLoading = () => {};
+    const loading = new Promise<void>((resolve) => (finishLoading = resolve));
+    mockForum.mockImplementation(async (_id, query) => {
+      if (query?.offset === 40) {
+        return buildForumPage(
+          [buildTopic({ id: 2, title: 'Normal' }), buildTopic({ id: 3, title: 'Older' })],
+          40,
+          60,
+        );
+      }
+      await loading;
+      return buildForumPage(
+        [
+          buildTopic({ id: 1, title: 'Rules', pinned: true }),
+          buildTopic({ id: 2, title: 'Normal', pageCount: 4, lastPageOffset: 45 }),
+        ],
+        0,
+        60,
+      );
+    });
     await renderWithProviders(<ForumScreen />);
     expect(screen.getByTestId('header-title')).toHaveTextContent('From params');
+    await act(async () => finishLoading());
     expect(await screen.findByText('Rules')).toBeOnTheScreen();
     expect(screen.getByTestId('header-title')).toHaveTextContent('Cars');
     expect(screen.getByText('Pinned')).toBeOnTheScreen();
@@ -105,7 +115,7 @@ describe('Forum', () => {
     mockForum.mockResolvedValue(buildForumPage([buildTopic()]));
     await renderWithProviders(<ForumScreen />);
     await screen.findByText('Topic');
-    await fireEvent.press(screen.getByLabelText('Sort topics'));
+    await pressMenuButton('Sort topics');
     await fireEvent.press(await screen.findByText('Views', { includeHiddenElements: true }));
     await waitFor(() =>
       expect(mockForum).toHaveBeenLastCalledWith(

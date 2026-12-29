@@ -8,6 +8,7 @@ import TopicScreen from '@/app/topic/[id]';
 import ProfileScreen from '@/app/user/[id]';
 import { settings } from '@/lib/settings';
 import { buildPost, buildProfile, buildTopicPage, paragraph } from '@/lib/testing/builders';
+import { pressMenuButton } from '@/lib/testing/menu';
 import { setRouteParams } from '@/lib/testing/mockRouter';
 import { renderWithProviders } from '@/lib/testing/render';
 import { ForumError } from '@/models/types';
@@ -103,7 +104,7 @@ test('opens the most active forum in the app and the website in the browser', as
 });
 
 async function chooseInHeaderMenu(title: string) {
-  await fireEvent.press(screen.getByLabelText('More options'));
+  await pressMenuButton('More options');
   await fireEvent.press(await screen.findByText(title, { includeHiddenElements: true }));
 }
 
@@ -150,7 +151,8 @@ describe('post menu', () => {
     const { author } = buildPost();
     mockTopic.mockResolvedValue(buildTopicPage([buildPost({ author: { ...author, id } })]));
     await renderWithProviders(<TopicScreen />);
-    await fireEvent.press(await screen.findByLabelText('Actions for post 1'));
+    await screen.findByLabelText('Actions for post 1');
+    await pressMenuButton('Actions for post 1');
     await screen.findAllByText('Share', { includeHiddenElements: true });
   };
 

@@ -10,6 +10,7 @@ import { settings } from '@/lib/settings';
 import { snackbarMessage } from '@/lib/store';
 import { MEMBER } from '@/lib/testing/forumAccount';
 import { renderAllRows } from '@/lib/testing/list';
+import { pressMenuButton } from '@/lib/testing/menu';
 import { setRouteParams, setScreenFocused } from '@/lib/testing/mockRouter';
 import { BROWSER_USER_AGENT } from '@/lib/testing/mockWebView';
 import {
@@ -75,9 +76,7 @@ describe('Post menu', () => {
   const hidden = { includeHiddenElements: true };
   const entry = (title: string) => screen.queryByText(title, hidden);
   async function openMenu(number: number) {
-    // A press in the same tick as a change of the list is lost.
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
-    await fireEvent.press(button(`Actions for post ${number}`));
+    await pressMenuButton(`Actions for post ${number}`);
     await screen.findByText('Share', hidden);
   }
   async function choose(title: string) {
