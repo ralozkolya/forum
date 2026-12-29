@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/
 import { IgnoringContext, useIgnoring } from '@/hooks/useIgnoring';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { PollVotingContext, usePollVoting } from '@/hooks/usePollVoting';
+import { useScrollToItem } from '@/hooks/useScrollToItem';
 import { useTopicPage } from '@/hooks/useTopicPage';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser, shareUrl } from '@/lib/navigation';
@@ -28,17 +29,24 @@ function parseOffset(value: string | undefined): number {
 
 export default function TopicScreen() {
   const strings = useStrings();
-  const params = useLocalSearchParams<{ id: string; title?: string; offset?: string }>();
+  const params = useLocalSearchParams<{
+    id: string;
+    title?: string;
+    offset?: string;
+    post?: string;
+  }>();
   const id = Number(params.id);
   const offset = parseOffset(params.offset);
-  const query = useTopicPage(id, offset);
+  // Zero, like for the offset, is what anything but a number becomes.
+  const postId = parseOffset(params.post) || null;
+  const query = useTopicPage(id, offset, postId);
   const { data, error, isPlaceholderData } = query;
   const voting = usePollVoting(id, data);
   const ignoring = useIgnoring();
   const { refreshing, onRefresh } = useManualRefresh(query.refetch);
 
   const title = data?.topic.title ?? params.title ?? strings.topic.title;
-  const url = topicUrl(id, offset);
+  const url = topicUrl(id, postId === null ? offset : data?.pagination.offset);
 
   return (
     <>
@@ -76,6 +84,7 @@ export default function TopicScreen() {
                 // Remounting puts the new page at its top without scrolling through the old one.
                 key={data.pagination.offset}
                 page={data}
+                postId={postId}
                 refreshing={refreshing}
                 onRefresh={onRefresh}
               />
@@ -94,11 +103,13 @@ export default function TopicScreen() {
 
 interface PostListProps {
   page: TopicPage;
+  /** The post to open the page at. */
+  postId: number | null;
   refreshing: boolean;
   onRefresh: () => void;
 }
 
-function PostList({ page, refreshing, onRefresh }: PostListProps) {
+function PostList({ page, postId, refreshing, onRefresh }: PostListProps) {
   const strings = useStrings();
   const insets = useSafeAreaInsets();
   const [revealed, setRevealed] = useState<number[]>([]);
@@ -109,9 +120,14 @@ function PostList({ page, refreshing, onRefresh }: PostListProps) {
   if (stillIgnored.length < revealed.length) setRevealed(stillIgnored);
   const items = useMemo(() => buildTopicItems(page, revealed), [page, revealed]);
   const hasPager = page.pagination.totalPages > 1;
+  // A post's first row, whatever it is: the author hidden by the member has another one.
+  const scrolling = useScrollToItem<TopicListItem>(
+    postId === null ? 0 : items.findIndex(({ key }) => key.startsWith(`${postId}-`)),
+  );
   return (
     <RevealContext value={(id) => setRevealed([...revealed, id])}>
       <FlatList
+        {...scrolling}
         testID="post-list"
         style={{ flex: 1 }}
         data={items}
@@ -142,7 +158,7 @@ function TopicPager({ page, offset, pending }: TopicPagerProps) {
   const goTo = (target: number) => {
     const next =
       target >= totalPages ? lastPageOffset(totalItems, perPage) : (target - 1) * perPage;
-    router.setParams({ offset: String(next) });
+    router.setParams({ offset: String(next), post: undefined });
   };
   // While the next page loads the data is still the previous page's; show the requested number.
   const shownPage = pending

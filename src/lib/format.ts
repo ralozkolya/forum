@@ -1,7 +1,7 @@
 import type { CalendarDate, Timestamp } from '@/models/types';
 import { FORUM_UTC_OFFSET_HOURS } from '@/parsers/dates';
 
-import type { Settings, TimeZone } from './settings';
+import type { Settings } from './settings';
 import type { Strings } from './strings';
 
 const MINUTE = 60_000;
@@ -10,15 +10,19 @@ const DAY = 24 * HOUR;
 
 export interface DateFormat extends Pick<Settings, 'clock24' | 'relativeTimes' | 'timeZone'> {
   strings: Strings;
+  /** Minutes: the zone the forum shows a signed-in member. Guests get the forum's own. */
+  forumUtcOffset?: number;
 }
 
+type Zone = Pick<DateFormat, 'timeZone' | 'forumUtcOffset'>;
+
 // Shifted so that its UTC fields read as the wall clock of the zone. Use only those.
-function toWallClock(timestamp: Timestamp, timeZone: TimeZone): Date {
+function toWallClock(timestamp: Timestamp, { timeZone, forumUtcOffset }: Zone): Date {
   const offset =
     timeZone === 'forum'
-      ? FORUM_UTC_OFFSET_HOURS * HOUR
-      : -new Date(timestamp).getTimezoneOffset() * MINUTE;
-  return new Date(timestamp + offset);
+      ? (forumUtcOffset ?? FORUM_UTC_OFFSET_HOURS * 60)
+      : -new Date(timestamp).getTimezoneOffset();
+  return new Date(timestamp + offset * MINUTE);
 }
 
 function formatDay(wall: Date, strings: Strings, withYear: boolean): string {
@@ -45,14 +49,13 @@ export function formatShortDate(
   format: DateFormat,
   now: Timestamp = Date.now(),
 ): string {
-  const wall = toWallClock(timestamp, format.timeZone);
-  const sameYear =
-    wall.getUTCFullYear() === toWallClock(now, format.timeZone).getUTCFullYear();
+  const wall = toWallClock(timestamp, format);
+  const sameYear = wall.getUTCFullYear() === toWallClock(now, format).getUTCFullYear();
   return formatDay(wall, format.strings, !sameYear);
 }
 
 export function formatDateTime(timestamp: Timestamp, format: DateFormat): string {
-  const wall = toWallClock(timestamp, format.timeZone);
+  const wall = toWallClock(timestamp, format);
   return `${formatDay(wall, format.strings, true)}, ${formatClock(wall, format)}`;
 }
 
@@ -73,8 +76,7 @@ export function formatRelativeTime(
   if (age < HOUR) return time.minutes(Math.floor(age / MINUTE));
   if (age < DAY) return time.hours(Math.floor(age / HOUR));
 
-  const dayNumber = (value: Timestamp) =>
-    Math.floor(toWallClock(value, format.timeZone).getTime() / DAY);
+  const dayNumber = (value: Timestamp) => Math.floor(toWallClock(value, format).getTime() / DAY);
   if (dayNumber(now) - dayNumber(timestamp) === 1) return time.yesterday;
   return formatShortDate(timestamp, format, now);
 }
@@ -86,7 +88,7 @@ export function formatListTime(
   now: Timestamp = Date.now(),
 ): string {
   if (format.relativeTimes) return formatRelativeTime(timestamp, format, now);
-  const clock = formatClock(toWallClock(timestamp, format.timeZone), format);
+  const clock = formatClock(toWallClock(timestamp, format), format);
   return `${formatShortDate(timestamp, format, now)}, ${clock}`;
 }
 

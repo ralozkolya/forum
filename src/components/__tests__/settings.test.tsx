@@ -172,7 +172,7 @@ describe('Date and time settings', () => {
 
   test('the time zone choice moves times on screen', async () => {
     const phone = () => screen.getByRole('radio', { name: /Phone's time zone/ });
-    const tbilisi = () => screen.getByRole('radio', { name: /Forum time \(Tbilisi\)/ });
+    const tbilisi = () => screen.getByRole('radio', { name: /Forum time/ });
     expect(phone()).toBeChecked();
     expect(tbilisi()).not.toBeChecked();
     expect(screen.getByText(en.settings.timeZone.deviceDescription)).toBeOnTheScreen();

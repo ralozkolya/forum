@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { memberSession } from '@/api/memberSession';
 import { signOutAndReload } from '@/lib/auth';
 import { useStrings } from '@/lib/i18n';
-import { openIgnoredMembers, openInBrowser } from '@/lib/navigation';
+import { openIgnoredMembers, openInBrowser, openSearch } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 
 const MAX_WIDTH = 320;
@@ -145,6 +145,11 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
           onPress={() => drawer.current?.openDrawer()}
         />
         <Appbar.Content title={strings.appName} />
+        <Appbar.Action
+          icon="magnify"
+          accessibilityLabel={strings.search.title}
+          onPress={() => openSearch()}
+        />
       </Appbar.Header>
       {children}
     </DrawerLayout>

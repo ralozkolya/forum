@@ -14,13 +14,14 @@ export function isAllowedUrl(url: string): boolean {
   return !(/^https?:\/\/(?:[\w-]+\.)*forum\.ge\b/i.test(url) && DISALLOWED_BY_ROBOTS.test(url));
 }
 
-export function openTopic(id: number, options: { title?: string | null; offset?: number } = {}) {
+export function openTopic(id: number, options: { title?: string | null; offset?: number; postId?: number } = {}) {
   router.push({
     pathname: '/topic/[id]',
     params: {
       id: String(id),
       ...(options.title ? { title: options.title } : {}),
       ...(options.offset ? { offset: String(options.offset) } : {}),
+      ...(options.postId ? { post: String(options.postId) } : {}),
     },
   });
 }
@@ -35,6 +36,15 @@ export function openCategory(id: number) {
 
 export function openProfile(id: number, name?: string) {
   router.push({ pathname: '/user/[id]', params: { id: String(id), ...(name ? { name } : {}) } });
+}
+
+export function openSearch(forumId?: number) {
+  router.push({ pathname: '/search', params: forumId ? { forum: String(forumId) } : {} });
+}
+
+/** Takes the address a search of the member's has just given. */
+export function openSearchResults(url: string, query: string) {
+  router.push({ pathname: '/search/results', params: { url, query } });
 }
 
 export function openSignIn() {

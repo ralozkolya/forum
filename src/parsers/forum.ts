@@ -9,7 +9,7 @@ import { cleanText, parseCount, queryId, type Selection } from './html';
 import { parseBreadcrumbs, parseForumRow, parsePager, parseUser } from './shared';
 
 // From the links to its pages, because a member can choose how many posts a page holds.
-function parsePages(titleCell: Selection): Pick<TopicSummary, 'pageCount' | 'lastPageOffset'> {
+export function parsePages(titleCell: Selection): Pick<TopicSummary, 'pageCount' | 'lastPageOffset'> {
   const last = titleCell.find('a[href*="showtopic="][href*="st="]').last();
   const label = /\d+/.exec(last.text());
   return {

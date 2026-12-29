@@ -14,15 +14,17 @@ import { POSTS_PER_PAGE, REDIRECT_FORUMS, TOPICS_PER_PAGE } from '@/parsers/cons
 import { detectErrorPage, unrecognisedPage } from '@/parsers/errorPage';
 import { parseForum } from '@/parsers/forum';
 import { parseCategory, parseHome } from '@/parsers/home';
+import { queryId } from '@/parsers/html';
 import { parseIgnoredMembers, parseReportForm } from '@/parsers/moderation';
 import { parseProfile } from '@/parsers/profile';
 import { parseTopic } from '@/parsers/topic';
 
 import { actionUrl } from './actionUrl';
-import { fetchPage } from './client';
+import { fetchPage, fetchRedirect } from './client';
 import { memberSession } from './memberSession';
 import {
   categoryUrl,
+  findPostUrl,
   forumPageUrl,
   homeUrl,
   ignoredMembersUrl,
@@ -109,6 +111,20 @@ export async function fetchTopic(
   const step = offsetStep(POSTS_PER_PAGE);
   const offset = pageOffset(query.offset ?? 0, step);
   return load(topicPageUrl(id, offset, step), (html) => parseTopic(html, offset), signal);
+}
+
+/** Where the page with the post starts, which depends on how many posts the reader's pages hold. */
+export async function fetchPostOffset(
+  topicId: number,
+  postId: number,
+  signal?: AbortSignal,
+): Promise<number> {
+  assertId(topicId);
+  assertId(postId);
+  const target = await fetchRedirect(findPostUrl(topicId, postId), signal);
+  return queryId(target ?? undefined, 'showtopic') === topicId
+    ? (queryId(target ?? undefined, 'st') ?? 0)
+    : 0;
 }
 
 export async function fetchProfile(id: number, signal?: AbortSignal): Promise<Profile> {

@@ -254,6 +254,85 @@ export interface TopicPage {
   pagination: Pagination;
 }
 
+export interface SearchOption {
+  value: string;
+  /** The forum's own text for it. */
+  label: string;
+}
+
+export interface SearchForum {
+  value: string;
+  name: string;
+  /** 0 is a category. */
+  depth: number;
+}
+
+/** What a search is made of. The values are those of the forum's own form. */
+export interface SearchChoices {
+  /** No forum means all of them. */
+  forums: string[];
+  includeSubforums: boolean;
+  searchIn: string;
+  resultType: string;
+  /** How many days ago; 0 is any date. */
+  days: string;
+  dayDirection: string;
+  sortKey: string;
+  sortOrder: string;
+}
+
+export interface SearchQuery extends SearchChoices {
+  words: string;
+  memberName: string;
+}
+
+export interface SearchForm {
+  action: string;
+  hidden: FormField[];
+  /** What the form sends when no forum is chosen. */
+  allForums: string;
+  forums: SearchForum[];
+  hasSubforumsOption: boolean;
+  searchIn: SearchOption[];
+  resultTypes: SearchOption[];
+  days: SearchOption[];
+  dayDirections: SearchOption[];
+  sortKeys: SearchOption[];
+  sortOrders: SearchOption[];
+  defaults: SearchChoices;
+}
+
+export interface SearchPost {
+  id: number;
+  topicId: number;
+  topicTitle: string;
+  forum: ForumRef | null;
+  author: UserRef | null;
+  date: Timestamp | null;
+  /** Null when the post has no text of its own. */
+  excerpt: string | null;
+}
+
+export type SearchResult =
+  | { type: 'topic'; topic: TopicSummary; forum: ForumRef | null }
+  | { type: 'post'; post: SearchPost };
+
+export interface SearchPage {
+  results: SearchResult[];
+  pagination: Pagination;
+  /** The address of the other pages, without their offset. Null when there are none. */
+  pagesUrl: string | null;
+}
+
+/** Why the forum answered a search without results. */
+export type SearchNotice =
+  | { kind: 'nothingFound' }
+  /** The number of seconds to wait is null when the forum does not say it. */
+  | { kind: 'flood'; seconds: number | null }
+  | { kind: 'badWords'; minLength: number }
+  | { kind: 'signInNeeded' }
+  | { kind: 'message'; text: string };
+
 export interface ProfileActivity {
   postCount: number | null;
   postsPerDay: number | null;

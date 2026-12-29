@@ -56,6 +56,10 @@ export function topicPageUrl(id: number, offset = 0, step = POSTS_PER_PAGE): str
   return `${BASE}?showtopic=${id}&st=${pageOffset(offset, step)}`;
 }
 
+export function findPostUrl(topicId: number, postId: number): string {
+  return `${BASE}?showtopic=${topicId}&view=findpost&p=${postId}`;
+}
+
 export function parseForumLink(href: string): ForumLink | null {
   const url = decodeEntities(href.trim());
   const parts =

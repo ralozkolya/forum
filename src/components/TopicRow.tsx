@@ -19,7 +19,13 @@ function statusIcons(topic: TopicSummary, strings: Strings) {
   ].filter(({ shown }) => shown);
 }
 
-export const TopicRow = memo(function TopicRow({ topic }: { topic: TopicSummary }) {
+interface Props {
+  topic: TopicSummary;
+  /** Where the topic is, in lists of more than one forum. */
+  forumName?: string;
+}
+
+export const TopicRow = memo(function TopicRow({ topic, forumName }: Props) {
   const strings = useStrings();
   const format = useDateFormat();
   const { colors } = useTheme();
@@ -74,6 +80,11 @@ export const TopicRow = memo(function TopicRow({ topic }: { topic: TopicSummary 
               />
             ) : null}
           </View>
+          {forumName ? (
+            <Text variant="labelSmall" numberOfLines={1} style={{ color: colors.primary }}>
+              {forumName}
+            </Text>
+          ) : null}
           {lastPost ? (
             <Text variant="labelSmall" numberOfLines={1} style={secondary}>
               {lastPost}

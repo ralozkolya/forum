@@ -1,13 +1,19 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { fetchTopic } from '@/api';
+import { fetchPostOffset, fetchTopic } from '@/api';
 
 import { requireId } from './requireId';
 
-export function useTopicPage(id: number, offset: number) {
+/** The page at the offset, or the one with the post when there is a post to look for. */
+export function useTopicPage(id: number, offset: number, postId: number | null = null) {
   return useQuery({
-    queryKey: ['topic', id, offset],
-    queryFn: async ({ signal }) => fetchTopic(requireId(id), { offset }, signal),
+    queryKey: postId === null ? ['topic', id, offset] : ['topic', id, 'post', postId],
+    queryFn: async ({ signal }) =>
+      fetchTopic(
+        requireId(id),
+        { offset: postId === null ? offset : await fetchPostOffset(id, postId, signal) },
+        signal,
+      ),
     placeholderData: keepPreviousData,
   });
 }

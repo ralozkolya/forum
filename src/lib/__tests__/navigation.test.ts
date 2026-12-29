@@ -38,3 +38,17 @@ test('a profile opened by name passes the name on', () => {
     params: { id: '7', name: 'nino' },
   });
 });
+
+// Only the search screens may ask the forum to search.
+test.each([
+  'https://forum.ge/?act=Search',
+  'https://forum.ge/?act=Search&amp;CODE=show&amp;searchid=0123456789abcdef0123456789abcdef',
+  'https://forum.ge/?act=Search&CODE=getalluser&mid=7',
+])('a search link in a post opens nothing: %s', async (href) => {
+  jest.clearAllMocks();
+  snackbarMessage.set(null);
+  await openLink(href);
+  expect(router.push).not.toHaveBeenCalled();
+  expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+  expect(snackbarMessage.get()).not.toBeNull();
+});

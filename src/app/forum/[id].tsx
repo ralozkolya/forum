@@ -14,7 +14,7 @@ import { TopicRow } from '@/components/TopicRow';
 import { useForumTopics, type TopicSort } from '@/hooks/useForumTopics';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { useStrings } from '@/lib/i18n';
-import { openInBrowser } from '@/lib/navigation';
+import { openInBrowser, openSearch } from '@/lib/navigation';
 import type { ForumSummary, TopicSummary } from '@/models/types';
 
 type Row = { type: 'forum'; forum: ForumSummary } | { type: 'topic'; topic: TopicSummary };
@@ -42,6 +42,11 @@ export default function ForumScreen() {
               <SortMenu sort={sort} onChange={setSort} />
               <OverflowMenu
                 actions={[
+                  {
+                    title: strings.search.searchInForum,
+                    icon: 'magnify',
+                    onPress: () => openSearch(id),
+                  },
                   {
                     title: strings.openInBrowser,
                     icon: 'open-in-new',

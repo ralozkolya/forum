@@ -139,6 +139,16 @@ describe('time zone', () => {
     expect(formatDateTime(date, { ...forum, strings: ka })).toBe('11 იან. 2026, 01:30');
   });
 
+  test("the forum zone is the member's own when the forum shows them one", () => {
+    const date = Date.UTC(2026, 0, 10, 21, 30);
+    const inBerlin: DateFormat = { ...forum, forumUtcOffset: 60 };
+    const inNewfoundland: DateFormat = { ...forum, forumUtcOffset: -210 };
+    expect(formatDateTime(date, inBerlin)).toBe('Jan 10, 2026, 22:30');
+    expect(formatDateTime(date, inNewfoundland)).toBe('Jan 10, 2026, 18:00');
+    // Ignored for the phone's zone.
+    expect(formatDateTime(date, { ...english, forumUtcOffset: 60 })).toBe('Jan 10, 2026, 16:30');
+  });
+
   test('a calendar date never moves', () => {
     const birthday = Date.UTC(1985, 5, 7);
     expect(formatCalendarDate(birthday, en)).toBe('Jun 7, 1985');

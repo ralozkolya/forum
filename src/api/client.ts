@@ -46,6 +46,8 @@ async function isBrowserCheck(response: Response): Promise<boolean> {
 interface PageRequest {
   body?: string;
   credentials?: RequestCredentials;
+  /** Answers with the address the page redirects to, or an empty string when it does not. */
+  readRedirect?: boolean;
 }
 
 /** Sends a POST when given a form-encoded body. No error thrown here contains the body. */
@@ -56,10 +58,14 @@ export const fetchPage = (url: string, signal?: AbortSignal, body?: string): Pro
 export const fetchPageAsGuest = (url: string, signal?: AbortSignal): Promise<string> =>
   request(url, signal, { credentials: 'omit' });
 
+/** Where a page redirects to, without going there, or null when it does not redirect. */
+export const fetchRedirect = async (url: string, signal?: AbortSignal): Promise<string | null> =>
+  (await request(url, signal, { readRedirect: true })) || null;
+
 async function request(
   url: string,
   signal: AbortSignal | undefined,
-  { body, credentials }: PageRequest,
+  { body, credentials, readRedirect }: PageRequest,
 ): Promise<string> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -86,7 +92,7 @@ async function request(
         ...(userAgent ? { 'User-Agent': userAgent } : {}),
       },
       // The site redirects some requests to pages robots.txt disallows, so never follow.
-      redirect: 'error',
+      redirect: readRedirect ? 'manual' : 'error',
       signal: controller.signal,
     });
     if (await isBrowserCheck(response)) {
@@ -96,6 +102,9 @@ async function request(
         url,
         recentlyVerified,
       );
+    }
+    if (readRedirect && (response.ok || (response.status >= 300 && response.status < 400))) {
+      return response.headers.get('location') ?? '';
     }
     if (!response.ok) {
       throw new ForumError('http', `The forum answered with status ${response.status}`, url);
