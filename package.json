@@ -52,6 +52,13 @@
   },
   "private": true,
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "resolver": "react-native-reanimated/jest/resolver.js",
+    "moduleNameMapper": {
+      "^react-native-worklets$": "react-native-worklets/src/mock"
+    },
+    "setupFiles": [
+      "react-native-gesture-handler/jestSetup.js"
+    ]
   }
 }

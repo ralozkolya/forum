@@ -1,8 +1,9 @@
-import { Image } from 'expo-image';
-import { Modal, StyleSheet, View } from 'react-native';
-import { IconButton, MD3DarkTheme, useTheme } from 'react-native-paper';
+import { Modal, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { IconButton, MD3DarkTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ZoomableImage } from '@/components/ZoomableImage';
 import { useStore, viewerImageUrl } from '@/lib/store';
 import { strings } from '@/lib/strings';
 
@@ -10,7 +11,6 @@ const close = () => viewerImageUrl.set(null);
 
 export function ImageViewerHost() {
   const url = useStore(viewerImageUrl);
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -21,15 +21,9 @@ export function ImageViewerHost() {
       navigationBarTranslucent
       onRequestClose={close}
     >
-      <View style={[styles.backdrop, { backgroundColor: colors.scrim }]}>
-        {url ? (
-          <Image
-            source={{ uri: url }}
-            contentFit="contain"
-            style={styles.image}
-            accessibilityLabel={strings.body.image}
-          />
-        ) : null}
+      {/* A modal is a separate native root, so a root view around the app would not reach it. */}
+      <GestureHandlerRootView>
+        {url ? <ZoomableImage key={url} url={url} onDismiss={close} /> : null}
         <IconButton
           icon="close"
           mode="contained-tonal"
@@ -39,13 +33,11 @@ export function ImageViewerHost() {
           style={[styles.close, { top: insets.top + 8 }]}
           onPress={close}
         />
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1 },
-  image: { flex: 1 },
   close: { position: 'absolute', right: 8 },
 });
