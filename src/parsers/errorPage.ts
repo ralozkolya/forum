@@ -7,7 +7,8 @@ import { cleanText } from './html';
 const ERROR_TITLE = /<title>\s*ფორუმის შეტყობინება\s*<\/title>/;
 
 function kindOf(message: string): ForumErrorKind {
-  if (/out of date or broken/i.test(message)) return 'not_found';
+  // The second one is the answer to an unknown member id.
+  if (/out of date or broken|incorrect use of one of the board files/i.test(message)) return 'not_found';
   if (/არ გაქვთ ამ ფუნქციის გამოყენების უფლება/.test(message)) return 'no_permission';
   return 'site_message';
 }

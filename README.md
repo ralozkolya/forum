@@ -38,9 +38,9 @@ Tests read saved HTML pages from `fixtures/`. Names, ids, texts, links and image
 
 A newly saved page contains personal data of real people. Scrub it before you commit it:
 
-1. Save the page as `fixtures/<home|forum|topic>/<name>.html`.
+1. Save the page as `fixtures/<home|forum|topic|profile|member>/<name>.html`. `member` holds the pages a signed-in account sees, and those of signing in and out.
 2. Run `npm run scrub-fixtures`. It rewrites new pages in place and leaves pages that are already scrubbed alone.
-3. Read the diff before you commit. The script only knows the markup it has seen, and it keeps dates, view counts and reply counts.
+3. Read the diff before you commit. The script only knows the markup it has seen, and it keeps dates, view counts and reply counts. On profile pages it replaces the dates and counts too.
 
 ## Release
 

@@ -58,6 +58,29 @@ describe('Settings', () => {
     expect(await storedSettings()).toMatchObject({ autoExpandTweets: false });
   });
 
+  test('the TikTok row shows the setting, changes it and stores it', async () => {
+    await settings.set('autoExpandTiktok', true);
+    await renderWithProviders(<SettingsScreen />);
+    const row = () => screen.getByRole('switch', { name: /Show TikTok videos automatically/ });
+    expect(row()).toBeChecked();
+    await fireEvent.press(row());
+    expect(row()).not.toBeChecked();
+    expect(settings.store.get().autoExpandTiktok).toBe(false);
+    expect(await storedSettings()).toMatchObject({ autoExpandTiktok: false });
+  });
+
+  test('the poll row shows the setting, changes it and stores it', async () => {
+    await settings.set('pollResultsBeforeVoting', false);
+    await renderWithProviders(<SettingsScreen />);
+    expect(screen.getByText('Polls')).toBeOnTheScreen();
+    const row = () => screen.getByRole('switch', { name: /Show results before voting/ });
+    expect(row()).not.toBeChecked();
+    await fireEvent.press(row());
+    expect(row()).toBeChecked();
+    expect(settings.store.get().pollResultsBeforeVoting).toBe(true);
+    expect(await storedSettings()).toMatchObject({ pollResultsBeforeVoting: true });
+  });
+
   test('choosing a language changes the open page at once and stores the choice', async () => {
     await renderWithProviders(<SettingsScreen />);
     const georgian = () => screen.getByRole('radio', { name: 'ქართული' });

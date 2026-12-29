@@ -76,7 +76,7 @@ describe('Forum', () => {
         : buildForumPage(
             [
               buildTopic({ id: 1, title: 'Rules', pinned: true }),
-              buildTopic({ id: 2, title: 'Normal', pageCount: 4 }),
+              buildTopic({ id: 2, title: 'Normal', pageCount: 4, lastPageOffset: 45 }),
             ],
             0,
             60,
@@ -161,17 +161,15 @@ describe('Topic', () => {
           offset,
           40,
         ),
-        poll:
-          offset === 0
-            ? {
-                question: 'Which one?',
-                options: [
-                  { text: 'Red', votes: 3, percent: null },
-                  { text: 'Blue', votes: 1, percent: null },
-                ],
-                totalVotes: null,
-              }
-            : null,
+        poll: {
+          question: 'Which one?',
+          options: [
+            { text: 'Red', votes: 3, percent: null, value: null },
+            { text: 'Blue', votes: 1, percent: null, value: null },
+          ],
+          totalVotes: null,
+          voteForm: null,
+        },
       };
     });
   });
@@ -194,7 +192,8 @@ describe('Topic', () => {
     expect(router.setParams).toHaveBeenLastCalledWith({ offset: '15' });
     expect(await screen.findByText('post 16')).toBeOnTheScreen();
     expect(screen.getByText('Page 2 of 3')).toBeOnTheScreen();
-    expect(screen.queryByText('Which one?')).toBeNull();
+    expect(screen.getByText('Which one?')).toBeOnTheScreen();
+    expect(screen.queryByText('All about cars')).toBeNull();
 
     await fireEvent.press(screen.getByLabelText('Last page'));
     expect(await screen.findByText('post 31')).toBeOnTheScreen();

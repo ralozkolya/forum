@@ -22,6 +22,7 @@ export function isSamePage(requested: string, actual: string): boolean {
   if (!/^https:\/\/(?:www\.)?forum\.ge(?:\/(?:index\.php)?)?(?:[?#]|$)/i.test(actual)) return false;
   const expected = queryOf(requested);
   const received = queryOf(actual);
+  expected.delete('s');
   received.delete('s');
   return (
     expected.size === received.size &&
@@ -29,7 +30,7 @@ export function isSamePage(requested: string, actual: string): boolean {
   );
 }
 
-function isRedirectFailure(error: unknown): boolean {
+export function isRedirectFailure(error: unknown): boolean {
   const cause = error instanceof Error ? error.cause : null;
   return /redirect/i.test(`${String(error)} ${String(cause ?? '')}`);
 }
@@ -42,7 +43,24 @@ async function isBrowserCheck(response: Response): Promise<boolean> {
   return CHALLENGE_PAGE.test(await response.text());
 }
 
-export async function fetchPage(url: string, signal?: AbortSignal): Promise<string> {
+interface PageRequest {
+  body?: string;
+  credentials?: RequestCredentials;
+}
+
+/** Sends a POST when given a form-encoded body. No error thrown here contains the body. */
+export const fetchPage = (url: string, signal?: AbortSignal, body?: string): Promise<string> =>
+  request(url, signal, { body });
+
+/** The page as a guest sees it. The session's cookies are neither sent nor changed. */
+export const fetchPageAsGuest = (url: string, signal?: AbortSignal): Promise<string> =>
+  request(url, signal, { credentials: 'omit' });
+
+async function request(
+  url: string,
+  signal: AbortSignal | undefined,
+  { body, credentials }: PageRequest,
+): Promise<string> {
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
@@ -59,9 +77,12 @@ export async function fetchPage(url: string, signal?: AbortSignal): Promise<stri
     const userAgent = browserSession.userAgent();
     const recentlyVerified = browserSession.isRecentlyVerified();
     const response = await fetch(url, {
+      ...(body === undefined ? {} : { method: 'POST', body }),
+      ...(credentials ? { credentials } : {}),
       headers: {
         Accept: 'text/html,application/xhtml+xml',
         'Accept-Language': 'ka,en;q=0.8',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }),
         ...(userAgent ? { 'User-Agent': userAgent } : {}),
       },
       // The site redirects some requests to pages robots.txt disallows, so never follow.

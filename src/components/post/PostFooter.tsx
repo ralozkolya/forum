@@ -13,7 +13,7 @@ import { Collapsible } from '../Collapsible';
 import { cardStyles } from './cardStyles';
 
 const COLLAPSED_SIGNATURE_HEIGHT = 54;
-const SIGNATURE_FONT_SIZE = 12;
+export const SIGNATURE_FONT_SIZE = 12;
 
 export const PostFooter = memo(function PostFooter({ post }: { post: Post }) {
   const strings = useStrings();

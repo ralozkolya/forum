@@ -8,14 +8,16 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixt
 
 // Far above the ids the site has reached, so a fake id is recognisable and never leads to real content.
 const FAKE_BASE = { member: 9_000_000, topic: 900_000_000, post: 990_000_000 };
-const isFake = (kind, id) => id > FAKE_BASE[kind] && id < FAKE_BASE[kind] + 1_000_000;
+const inFakeRange = (kind, id) => id > FAKE_BASE[kind] && id < FAKE_BASE[kind] + 1_000_000;
+// Pages scrubbed earlier have fake topic ids in their ignore links, whose "topic" is a member.
+const isFake = (kind, id) => inFakeRange(kind, id) || (kind === 'member' && inFakeRange('topic', id));
 
 const ID_PATTERNS = {
   topic:
-    /((?:showtopic=|who_posted\(|[?&;]t=|[?&;]topic=|Topic Entry |name='t' value='|name="tid" value="))(\d+)/g,
+    /((?:showtopic=|who_posted\(|[?&;]t=|(?<!act=ignore&(?:amp;)?)(?<=[?&;])topic=|Topic Entry |name='t' value='|name="tid" value="))(\d+)/g,
   post: /(Msg Number |THE POST |entry|link_to_post\(|[?&;]p(?:id)?=|>#(?=\d+<\/a>))(\d+)/g,
   member:
-    /(showuser=|[?&;]MID=|chatWith\('|\/avatars\/av-|<table [^>]*class="|w3-opacity h|წევრი No\.: )(\d+)/g,
+    /(showuser=|[?&;]MID=|&amp;mid=|act=ignore&(?:amp;)?topic=|chatWith\('|\$\("\.h?|\/avatars\/av-|\/photo-|<table [^>]*class="|w3-opacity h|წევრი No\.: )(\d+)/g,
 };
 
 const NAME = '((?:(?!<\\/)[^<])+)';
@@ -27,7 +29,18 @@ const LAST_POST_TITLE =
   /(showtopic=)(\d+)(&amp;view=get(?:last|new)post' title=')((?:(?! ?Go to the )[^'])*)( ?Go to the first unread post'>)([^<]*)(<\/a>)/g;
 // Written by the moderators of the forum.
 const FORUM_RULES = /(?<=<!-- Show FAQ\/Forum Rules -->[\s\S]*?<!--SPOILER END-->)[\s\S]*?(?=<!--SPOILER DIV-->)/;
+// The list of ignored members does not close the link around a name.
+const IGNORED_MEMBER =
+  /(<a href="[^"]*showuser=)(\d+)(">)([^<]*)(<\/td>\s*<td[^>]*>)[^<]*(<\/td>\s*<td[^>]*>)[^<]*(<\/td>)/g;
+const REPORTED_TOPIC = /(<a href='[^']*showtopic=)(\d+)(&amp;st=\d*&amp;&#35;entry\d+'>)([^<]*)(<\/a>)/g;
 const TOPIC_HEADING = /(<div class='maintitle'><img [^\n]*?\/>&nbsp;<b>)([^<]*)(<\/b>)([^<]*)(<\/div>)/;
+
+const PROFILE_NAME = /(<div id="profilename">)([^<]*)(<\/div>)/;
+const PROFILE_ROW =
+  /(<td class="row3"[^>]*><b>)([^<]*)(<\/b><\/td>\s*<td [^>]*class=['"]row1['"]>)([\s\S]*?)(<\/td>\s*<\/tr>)/g;
+const PROFILE_SIGNATURE =
+  /(<b>ხელმოწერა<\/b><\/td>\s*<td [^>]*>)([\s\S]*)(<\/td>\s*<\/tr>\s*(?:<!--\{WARN_LEVEL\}-->|<tr>\s*<td class="row3"[^>]*><b>გაფრთხილებების დონე<\/b>))/;
+const NO_INFORMATION = '<i>ინფორმაცია არ არის</i>';
 
 const SITE_RANK = /^(?:(?:Junior|Super|Crazy|Super Crazy) )?Member(?: \++)?$/;
 const PROFILE_LABEL = /^(?:ჯგუფი|წერილები|წევრი No\.|რეგისტრ\.):/;
@@ -168,6 +181,7 @@ function replaceIds(html) {
   );
 }
 
+const FAKE_NAME = /^(?:user|unlinked)\d+$/;
 const memberOfName = new Map();
 const unlinkedNames = new Map();
 const entityNames = new Map();
@@ -191,18 +205,36 @@ function fakeName(raw, memberId = memberOfName.get(nameKey(raw))) {
   return `${base}${units(raw).find(([, char]) => char === special)[0]}x`;
 }
 
+const MONTHS =
+  'January February March April May June July August September October November December'.split(' ');
+
 const profiles = new Map();
 function profile(memberId) {
   if (!profiles.has(memberId)) {
-    const months =
-      'January February March April May June July August September October November December'.split(' ');
     profiles.set(memberId, {
       posts: 100 + random(40_000),
-      joined: `${1 + random(28)}-${months[random(12)]} ${String(4 + random(12)).padStart(2, '0')}`,
+      joined: `${1 + random(28)}-${MONTHS[random(12)]} ${String(4 + random(12)).padStart(2, '0')}`,
     });
   }
   return profiles.get(memberId);
 }
+
+const MONTHS_SHORT = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const fakeTimes = (html) =>
+  html.replace(/\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}/g, () => {
+    const clock = [random(24), random(60)].map((part) => String(part).padStart(2, '0')).join(':');
+    return `${1 + random(28)} ${MONTHS_SHORT[random(12)]} ${2017 + random(9)}, ${clock}`;
+  });
+
+// Far above the forums the site has.
+const FAKE_FORUM_BASE = 9000;
+const forums = new Map();
+const fakeForum = (html) =>
+  html.replace(/((?:[?&;]f|showforum)=)(\d+)('>)([^<]*)(<\/a>)/g, (whole, before, id, close, name, end) => {
+    if (id === '0') return whole;
+    if (!forums.has(id)) forums.set(id, FAKE_FORUM_BASE + forums.size + 1);
+    return before + forums.get(id) + close + phrase(name) + end;
+  });
 
 const links = new Map();
 const images = new Map();
@@ -403,16 +435,99 @@ function scrubPostHeader(header) {
     .replace(/(რეგისტრ\.: )([^<]*)/g, (_, label) => label + profile(memberId).joined);
 }
 
+const keep = (value) => value;
+const PROFILE_VALUES = {
+  'ჯამური პოსტების რაოდენობა': (value, memberId) =>
+    value
+      .replace(/<b>[1-9]\d*<\/b>/, () => `<b>${profile(memberId).posts}</b>`)
+      .replace(/\d+\.\d+(?=%)/, () => `0.0${random(10)}`),
+  'შეტყობინება დღეში': (value) =>
+    value.replace(/<b>[1-9][\d.]*<\/b>/, () => `<b>${1 + random(9)}.${1 + random(9)}</b>`),
+  დარეგისტრირებულია: (_, memberId) => `<b>${profile(memberId).joined}</b>`,
+  'ყველაზე აქტიური': (value) =>
+    fakeForum(value)
+      .replace(/(<br \/>)[1-9]\d*/, (_, before) => before + (10 + random(90)))
+      .replace(/[1-9]\d*(?=%)/, () => String(10 + random(80))),
+  'მომხმარებლის ლოკალური დრო': fakeTimes,
+  სტატუსი: (value) =>
+    fakeForum(value).replace(/(<a href=[^>]*>)([^<]*)(<\/a>)/g, (_, a, text, b) => a + phrase(text) + b),
+  'Last Activity:': fakeTimes,
+  'Last Post': fakeTimes,
+  'Last Action': (value) => fakeTimes(fakeForum(value)),
+  ელფოსტა: keep,
+  Skype: scramble,
+  'ICQ Number': scramble,
+  'Yahoo Identity': scramble,
+  'MSN Identity': scramble,
+  'პირადი მიმოწერა': keep,
+  'საწყისი გვერდი': (value) => {
+    const url = linkUrl(/href=['"]([^'"]*)/.exec(value)?.[1] ?? value);
+    return `<a href='${url}' target='_blank'>${url}</a>`;
+  },
+  'დაბადების თარიღი': () => `${1 + random(28)} ${MONTHS[random(12)]} ${1960 + random(40)}`,
+  ადგილმდებარეობა: scrubBody,
+  ინტერესები: scrubBody,
+  'სქესი:': keep,
+  ჯგუფი: keep,
+  'მომხმარებლის სტატუსი': (value) => (SITE_RANK.test(decode(value).trim()) ? value : phrase(value)),
+  ავატარი: (value) => bodyTag(value),
+  ხელმოწერა: keep,
+  // Shown to members on their own profile.
+  'გაფრთხილებების დონე': (value) => value.replace(/(?<=>)\d+(?=<\/a>)/, '0'),
+};
+
+function scrubProfile(html) {
+  const name = PROFILE_NAME.exec(html)?.[2];
+  if (name === undefined) return html;
+  if (!PROFILE_SIGNATURE.test(html)) throw new Error('No signature row in a profile');
+  const memberId = /[?&;]MID=(\d+)/.exec(html)?.[1];
+  return html
+    .replace(/(<title>)([\s\S]*?)( - [^<-]*<\/title>)/, (_, a, title, b) => a + fakeName(title, memberId) + b)
+    .replace(PROFILE_NAME, (_, a, shown, b) => a + fakeName(shown, memberId) + b)
+    .replace(/(<img src=")([^"]*)(" border="0" alt="User Photo")/g, (_, a, url, b) => a + imageUrl(url) + b)
+    .replace(PROFILE_SIGNATURE, (_, a, signature, b) => a + scrubBody(signature) + b)
+    .replace(PROFILE_ROW, (whole, a, label, b, value, c) => {
+      const scrub = PROFILE_VALUES[label];
+      if (!scrub) throw new Error(`Unknown profile row: ${label}`);
+      return value === '' || value === NO_INFORMATION ? whole : a + label + b + scrub(value, memberId) + c;
+    });
+}
+
 function scrubPoll(html) {
   return html.replace(/<form action="[^"]*act=Poll[^"]*"[^>]*>[\s\S]*?<\/form>/, (form) =>
     form
       .replace(/(<td colspan='3' align='center'><b>)([^<]*)(<\/b>)/, (_, a, text, b) => a + phrase(text) + b)
-      .replace(/(<td class='row1'>)(?! \[ <b>)([^<]+)(<\/td>)/g, (_, a, text, b) => a + phrase(text) + b),
+      .replace(/(<td class='row1'>)(?! \[ <b>)([^<]+)(<\/td>)/g, (_, a, text, b) => a + phrase(text) + b)
+      .replace(/(name="poll_vote"[^>]*>&nbsp;<strong>)([^<]*)(<\/strong>)/g, (_, a, text, b) => a + phrase(text) + b),
   );
 }
 
+// Whose account saved the page, when, and what was waiting for it.
+function scrubAccount(html) {
+  return html
+    .replace(/(you are now logged in as: )([^<]*)(<br)/, (whole, a, name, b) =>
+      FAKE_NAME.test(name) ? whole : a + fakeName(name) + b,
+    )
+    .replace(/([?&;]keywords=)[^&"]*([^"]*"><strong>)([^<]*)(<\/strong>)/, (whole, a, b, name, c) => {
+      if (FAKE_NAME.test(name)) return whole;
+      const fake = fakeName(name);
+      return a + fake + b + fake + c;
+    })
+    .replace(/(?<=(?:ახლა არის|თქვენი უკანასკნელი შემოსვლის დროა): )[^<]*/g, '1 Jan 2020, 12:00 ')
+    .replace(/(?<=act=Msg&amp;CODE=01'>)\d+(?= ახალი)/, '0')
+    .replace(/tgbday=\d+&tggender=\d+/, 'tgbday=00000&tggender=0');
+}
+
+const scrubModeration = (html) =>
+  html
+    .replace(IGNORED_MEMBER, (_, a, id, b, name, c, d, e) => {
+      const joined = `${2004 + random(12)}-${String(1 + random(12)).padStart(2, '0')}-${String(1 + random(28)).padStart(2, '0')}`;
+      return a + id + b + fakeName(name, id) + c + joined + d + profile(id).posts + e;
+    })
+    .replace(REPORTED_TOPIC, (_, a, id, b, title, c) => a + id + b + phrase(title, id) + c);
+
 function scrubChrome(html, topicId) {
-  let text = html.replace(TOPIC_ROW, scrubRow).replace(FORUM_RULES, (rules) => scrubBody(rules));
+  let text = scrubModeration(scrubAccount(scrubProfile(html))).replace(TOPIC_ROW, scrubRow).replace(FORUM_RULES, (rules) => scrubBody(rules));
   text = text.replace(
     /<!--Begin Msg Number \d+-->[\s\S]*$/,
     (header) => scrubPostHeader(header),
@@ -446,7 +561,7 @@ function scrubPage(html) {
   const topicId = /name='t' value='(\d+)'/.exec(html)?.[1];
   const forumId = /name='f' value='(\d+)'/.exec(html)?.[1];
   const parts = html
-    .replace(/([?&;]s=|name='s' value='|name='auth_key' value=')[0-9a-f]{32}/g, (_, before) => before + '0'.repeat(32))
+    .replace(/([?&;]s=|[?&;]auth_key=|name='s' value='|name='auth_key' value=')[0-9a-f]{32}/g, (_, before) => before + '0'.repeat(32))
     .split(POST_REGION);
   let result = '';
   for (let i = 0; i < parts.length; i += 4) {
@@ -469,6 +584,8 @@ function learn(html) {
   for (const [, , id, , name] of html.matchAll(PROFILE_LINK)) {
     if (nameKey(name) !== 'პროფილი') learnName(name, id);
   }
+  const profileName = PROFILE_NAME.exec(html)?.[2];
+  if (profileName) learnName(profileName, /[?&;]MID=(\d+)/.exec(html)?.[1]);
   for (const chunk of html.split(/<!--Begin Msg Number /).slice(1)) {
     const id = /showuser=(\d+)/.exec(chunk.split('<!-- THE POST ')[0])?.[1];
     for (const [, name] of chunk.matchAll(/paste\('([^']*)'\)/g)) learnName(name, id);
@@ -492,7 +609,7 @@ function learn(html) {
 function continueNumbering(html) {
   for (const [kind, pattern] of Object.entries(ID_PATTERNS)) {
     for (const [, , id] of html.matchAll(pattern)) {
-      if (isFake(kind, Number(id))) nextId[kind] = Math.max(nextId[kind], Number(id));
+      if (inFakeRange(kind, Number(id))) nextId[kind] = Math.max(nextId[kind], Number(id));
     }
   }
   const highest = (pattern) => Math.max(0, ...[...html.matchAll(pattern)].map((match) => Number(match[1])));

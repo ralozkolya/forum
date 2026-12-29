@@ -7,10 +7,13 @@ import CategoryScreen from '@/app/category/[id]';
 import ForumScreen from '@/app/forum/[id]';
 import HomeScreen from '@/app/index';
 import TopicScreen from '@/app/topic/[id]';
+import ProfileScreen from '@/app/user/[id]';
 import VerifyScreen from '@/app/verify';
+import { memberSession } from '@/api/memberSession';
 import { browserSession } from '@/api/session';
 import { queryClient } from '@/lib/queryClient';
 import { installFakeSite } from '@/lib/testing/fakeSite';
+import { MEMBER } from '@/lib/testing/forumAccount';
 import { renderAllRows, scrollToEnd } from '@/lib/testing/list';
 import { setRouteParams } from '@/lib/testing/mockRouter';
 import { BROWSER_USER_AGENT, CHALLENGE, webViewReports } from '@/lib/testing/mockWebView';
@@ -39,6 +42,7 @@ let consoleWarn: jest.SpyInstance;
 beforeEach(async () => {
   jest.clearAllMocks();
   await browserSession.clear();
+  await memberSession.set(null);
   setRouteParams({});
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -251,6 +255,15 @@ describe('Forum', () => {
     expect(site.requested).toHaveLength(1);
   });
 
+  test('does not call a member a guest', async () => {
+    await memberSession.set(MEMBER);
+    await open(<ForumScreen />, { id: '45' }, { [forumPage(45)]: 'member/no-permission.html' });
+    expect(
+      await screen.findByText('Your account does not have access to this page.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/guests/)).toBeNull();
+  });
+
   test('shows the empty state', async () => {
     await open(<ForumScreen />, { id: '85' }, { [forumPage(85)]: 'forum/f85-empty.html' });
     expect(await screen.findByText('No topics in this forum.')).toBeOnTheScreen();
@@ -307,6 +320,15 @@ describe('Topic', () => {
     await renderAllRows('post-list');
     expect(postCount()).toBe(8);
     expect(site.requested).toEqual([topicPage(id), topicPage(id, 15), topicPage(id, 1320)]);
+  });
+
+  test('shows the choices of a poll the member has not voted in', async () => {
+    const id = 900000488;
+    await open(<TopicScreen />, { id: String(id) }, { [topicPage(id)]: 'member/topic-poll.html' });
+    expect(await screen.findByText('rafthrks lczrgx')).toBeOnTheScreen();
+    expect(screen.getByText('The results are shown after you vote.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('poll-bar-0')).toBeNull();
+    expect(screen.queryByText(/^Total votes/)).toBeNull();
   });
 
   test('shows a poll', async () => {
@@ -367,5 +389,24 @@ describe('Topic', () => {
     await screen.findByTestId('post-list');
     await renderAllRows('post-list');
     expect(postCount()).toBe(idsIn(fixture(file), /<!--Begin Msg Number (\d+)-->/g).length);
+  });
+});
+
+describe('Profile', () => {
+  const profilePage = (id: number) => `${HOME}?showuser=${id}`;
+
+  test('shows a profile', async () => {
+    const id = 9000548;
+    await open(<ProfileScreen />, { id: String(id) }, { [profilePage(id)]: 'profile/moderator.html' });
+    expect(await screen.findByText('31,238')).toBeOnTheScreen();
+    expect(screen.getByText('XfhcjtoZZ.Tj · Moderators')).toBeOnTheScreen();
+    expect(screen.getByText('87 posts')).toBeOnTheScreen();
+    expect(screen.getByText('Offline')).toBeOnTheScreen();
+  });
+
+  test('shows the not-found state', async () => {
+    await open(<ProfileScreen />, { id: '1' }, { [profilePage(1)]: 'profile/invalid.html' });
+    expect(await screen.findByText('This profile could not be found.')).toBeOnTheScreen();
+    expect(site.requested).toHaveLength(1);
   });
 });

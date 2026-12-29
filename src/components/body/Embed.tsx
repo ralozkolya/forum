@@ -11,19 +11,22 @@ import {
   useTheme,
 } from 'react-native-paper';
 
-import { useFacebookVideo } from '@/hooks/useFacebookVideo';
+import { useVideoMetadata } from '@/hooks/useVideoMetadata';
+import { embedCard, useCardExpanded } from '@/lib/embedCards';
 import { embedPlayer, type EmbedPlayer } from '@/lib/embedPlayer';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser } from '@/lib/navigation';
 import { useSetting } from '@/lib/settings';
 import { activePlayerId, useStore } from '@/lib/store';
+import { setTiktokExpanded, TIKTOK_RATIO, tiktokId } from '@/lib/tiktok';
 import { tweetId } from '@/lib/tweet';
-import { setTweetExpanded, tweetCard, useTweetExpanded } from '@/lib/tweetCards';
+import { setTweetExpanded } from '@/lib/tweetCards';
 import type { BlockNode, EmbedProvider } from '@/models/types';
 
 import { MAX_WINDOW_SHARE } from './BodyImage';
 import { BlockPathContext } from './bodyContext';
 import { EmbedPlayerView } from './EmbedPlayerView';
+import { TiktokView } from './TiktokView';
 import { TweetView } from './TweetView';
 
 type EmbedNode = Extract<BlockNode, { type: 'embed' }>;
@@ -32,6 +35,8 @@ const PROVIDER_ICONS: Record<EmbedProvider, string> = {
   youtube: 'youtube',
   facebook: 'facebook',
   twitter: 'twitter',
+  // The icon set has no TikTok logo.
+  tiktok: 'video',
   other: 'web',
 };
 
@@ -48,6 +53,8 @@ export function Embed({ node }: { node: EmbedNode }) {
   if (player) return <VideoCard node={node} player={player} />;
   const tweet = node.provider === 'twitter' ? tweetId(node.url) : null;
   if (tweet) return <Tweet node={node} id={tweet} />;
+  const tiktok = node.provider === 'tiktok' && node.isVideo ? tiktokId(node.videoId) : null;
+  if (tiktok) return <Tiktok node={node} id={tiktok} />;
   return (
     <Card
       mode="outlined"
@@ -62,8 +69,8 @@ export function Embed({ node }: { node: EmbedNode }) {
 function VideoCard({ node, player: posted }: { node: EmbedNode; player: EmbedPlayer }) {
   const strings = useStrings();
   const { url, provider } = node;
-  const { data: video } = useFacebookVideo(url, provider === 'facebook');
-  // The forum posts every Facebook video in a landscape frame, whatever its real shape.
+  const { data: video } = useVideoMetadata(provider, url);
+  // The forum posts every Facebook video in a landscape frame.
   const player: EmbedPlayer = {
     ...posted,
     aspectRatio: video?.aspectRatio ?? posted.aspectRatio,
@@ -130,19 +137,65 @@ function VideoCard({ node, player: posted }: { node: EmbedNode; player: EmbedPla
 
 function Tweet({ node, id }: { node: EmbedNode; id: string }) {
   const strings = useStrings();
-  const { colors } = useTheme();
-  const card = tweetCard(id, use(BlockPathContext));
-  const autoExpand = useSetting('autoExpandTweets');
-  const expanded = useTweetExpanded(card, autoExpand);
+  const card = embedCard(id, use(BlockPathContext));
+  const expanded = useCardExpanded(card, useSetting('autoExpandTweets'));
   return (
-    <Card mode="outlined">
-      <View style={styles.tweetHeader}>
+    <CollapsibleCard
+      node={node}
+      expanded={expanded}
+      toggleLabel={expanded ? strings.body.hideTweet : strings.body.showTweet}
+      onToggle={() => setTweetExpanded(card, !expanded)}
+    >
+      <TweetView key={card.key} card={card} url={node.url} />
+    </CollapsibleCard>
+  );
+}
+
+function Tiktok({ node, id }: { node: EmbedNode; id: string }) {
+  const strings = useStrings();
+  const { roundness } = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
+  const card = embedCard(id, use(BlockPathContext));
+  const expanded = useCardExpanded(card, useSetting('autoExpandTiktok'));
+  return (
+    <CollapsibleCard
+      node={node}
+      expanded={expanded}
+      toggleLabel={expanded ? strings.body.hideVideo : strings.body.showVideo}
+      onToggle={() => setTiktokExpanded(card, !expanded)}
+      style={{ maxWidth: windowHeight * MAX_WINDOW_SHARE * TIKTOK_RATIO }}
+    >
+      <TiktokView
+        key={card.key}
+        card={card}
+        url={node.url}
+        cornerRadius={CARD_ROUNDNESS * roundness}
+      />
+    </CollapsibleCard>
+  );
+}
+
+interface CollapsibleCardProps {
+  node: EmbedNode;
+  expanded: boolean;
+  toggleLabel: string;
+  onToggle: () => void;
+  style?: ViewStyle;
+  children: ReactNode;
+}
+
+function CollapsibleCard(props: CollapsibleCardProps) {
+  const { node, expanded, toggleLabel, onToggle, style, children } = props;
+  const { colors } = useTheme();
+  return (
+    <Card testID="collapsible-card" mode="outlined" style={style}>
+      <View style={styles.header}>
         <TouchableRipple
           accessibilityRole="button"
-          accessibilityLabel={expanded ? strings.body.hideTweet : strings.body.showTweet}
+          accessibilityLabel={toggleLabel}
           accessibilityState={{ expanded }}
-          onPress={() => setTweetExpanded(card, !expanded)}
-          style={styles.tweetToggle}
+          onPress={onToggle}
+          style={styles.toggle}
         >
           <Caption node={node}>
             <Icon
@@ -152,9 +205,9 @@ function Tweet({ node, id }: { node: EmbedNode; id: string }) {
             />
           </Caption>
         </TouchableRipple>
-        <OpenButton url={node.url} style={styles.tweetOpen} />
+        <OpenButton url={node.url} style={styles.headerOpen} />
       </View>
-      {expanded ? <TweetView key={card.key} card={card} url={node.url} /> : null}
+      {expanded ? children : null}
     </Card>
   );
 }
@@ -193,7 +246,7 @@ const styles = StyleSheet.create({
   host: { flex: 1 },
   // Keeps the button's full touch area without making the row taller than on other cards.
   open: { margin: -8 },
-  tweetHeader: { flexDirection: 'row', alignItems: 'center' },
-  tweetToggle: { flex: 1 },
-  tweetOpen: { margin: 4 },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  toggle: { flex: 1 },
+  headerOpen: { margin: 4 },
 });

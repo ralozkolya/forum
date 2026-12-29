@@ -2,7 +2,6 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon, IconButton, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
-import { POSTS_PER_PAGE } from '@/api';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { formatCompactNumber, formatListTime } from '@/lib/format';
 import { useStrings } from '@/lib/i18n';
@@ -86,7 +85,7 @@ export const TopicRow = memo(function TopicRow({ topic }: { topic: TopicSummary 
         <IconButton
           icon="page-last"
           accessibilityLabel={strings.forum.lastPage(pageCount)}
-          onPress={() => openTopic(id, { title, offset: (pageCount - 1) * POSTS_PER_PAGE })}
+          onPress={() => openTopic(id, { title, offset: topic.lastPageOffset })}
         />
       ) : null}
     </View>

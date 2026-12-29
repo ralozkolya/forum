@@ -1,32 +1,23 @@
-import { Image } from 'expo-image';
-import { memo, useState } from 'react';
+import { memo, use, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 
+import { memberSession } from '@/api/memberSession';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { IgnoringContext } from '@/hooks/useIgnoring';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { useStrings } from '@/lib/i18n';
-import { openInBrowser, shareUrl } from '@/lib/navigation';
-import type { Post, PostAuthor } from '@/models/types';
+import { memberCaption } from '@/lib/memberCaption';
+import { openInBrowser, openProfile, openReport, shareUrl } from '@/lib/navigation';
+import { useStore } from '@/lib/store';
+import type { Post } from '@/models/types';
 
-import { OverflowMenu } from '../OverflowMenu';
+import { MemberAvatar } from '../MemberAvatar';
+import { OverflowMenu, type MenuAction } from '../OverflowMenu';
 import { cardStyles } from './cardStyles';
+import { IgnoreDialog } from './IgnoreDialog';
 
 const AVATAR_SIZE = 40;
-
-function PostAvatar({ url }: { url: string | null }) {
-  const { colors } = useTheme();
-  const [failed, setFailed] = useState(false);
-  if (!url || failed) return <Avatar.Icon icon="account" size={AVATAR_SIZE} />;
-  return (
-    <Image
-      source={{ uri: url }}
-      contentFit="cover"
-      style={[styles.avatar, { backgroundColor: colors.surfaceVariant }]}
-      onError={() => setFailed(true)}
-    />
-  );
-}
 
 const DATE_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 16 };
 
@@ -54,19 +45,90 @@ function PostDate({ date }: { date: number }) {
   );
 }
 
-function authorCaption({ title, group }: PostAuthor): string {
-  return [...new Set([title, group].filter(Boolean))].join(' · ');
+function PostMenu({ post, url }: { post: Post; url: string }) {
+  const strings = useStrings();
+  const member = useStore(memberSession.store);
+  const ignoring = use(IgnoringContext);
+  const [confirming, setConfirming] = useState(false);
+  const { ignored, ignoreUrl, number, reportUrl } = post;
+  const { id, name } = post.author;
+  const isOwn = member !== null && (member.id === null ? name === member.name : id === member.id);
+
+  const setIgnored = (next: boolean) => {
+    if (id !== null && ignoreUrl) {
+      ignoring?.change({ member: { id, name }, link: ignoreUrl, ignored: next });
+    }
+  };
+
+  const actions: MenuAction[] = [];
+  if (id) {
+    actions.push({
+      title: strings.profile.title,
+      icon: 'account',
+      onPress: () => openProfile(id, name),
+    });
+  }
+  if (member && ignoring && id && ignoreUrl && !isOwn) {
+    actions.push(
+      ignored
+        ? {
+            title: strings.moderation.stopIgnoring,
+            icon: 'account-check',
+            onPress: () => setIgnored(false),
+          }
+        : {
+            title: strings.moderation.ignore,
+            icon: 'account-cancel',
+            onPress: () => setConfirming(true),
+          },
+    );
+  }
+  if (member && reportUrl) {
+    actions.push({
+      title: strings.moderation.report,
+      icon: 'flag',
+      onPress: () => openReport(post),
+    });
+  }
+  actions.push(
+    {
+      title: strings.openInBrowser,
+      icon: 'open-in-new',
+      onPress: () => void openInBrowser(url),
+    },
+    { title: strings.share, icon: 'share-variant', onPress: () => void shareUrl(url) },
+  );
+
+  return (
+    <>
+      <OverflowMenu
+        size={20}
+        accessibilityLabel={strings.topic.postActions(number)}
+        actions={actions}
+      />
+      {confirming ? (
+        <IgnoreDialog
+          name={name}
+          onDismiss={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            setIgnored(true);
+          }}
+        />
+      ) : null}
+    </>
+  );
 }
 
 export const PostHeader = memo(function PostHeader({ post, url }: { post: Post; url: string }) {
   const strings = useStrings();
   const { colors } = useTheme();
   const { author, date, number } = post;
-  const caption = authorCaption(author);
+  const caption = memberCaption(author);
   const secondary = { color: colors.onSurfaceVariant };
   return (
     <View style={[cardStyles.top, styles.header, { backgroundColor: colors.elevation.level1 }]}>
-      <PostAvatar url={author.avatarUrl} />
+      <MemberAvatar url={author.avatarUrl} size={AVATAR_SIZE} />
       <View style={styles.names}>
         <Text variant="titleSmall" numberOfLines={1}>
           {author.name}
@@ -83,25 +145,13 @@ export const PostHeader = memo(function PostHeader({ post, url }: { post: Post; 
           {date !== null ? <PostDate date={date} /> : null}
         </View>
       </View>
-      <OverflowMenu
-        size={20}
-        accessibilityLabel={strings.topic.postActions(number)}
-        actions={[
-          {
-            title: strings.openInBrowser,
-            icon: 'open-in-new',
-            onPress: () => void openInBrowser(url),
-          },
-          { title: strings.share, icon: 'share-variant', onPress: () => void shareUrl(url) },
-        ]}
-      />
+      <PostMenu post={post} url={url} />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12 },
-  avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 },
   names: { flex: 1, paddingVertical: 10 },
   meta: { flexDirection: 'row', gap: 8 },
 });

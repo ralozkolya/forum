@@ -10,6 +10,7 @@ import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
 import { AppHeader } from '@/components/AppHeader';
 import { ImageViewerHost } from '@/components/ImageViewerHost';
 import { SnackbarHost } from '@/components/SnackbarHost';
+import { useSessionEndedNotice } from '@/hooks/useSessionEndedNotice';
 import { useSettingsReady } from '@/hooks/useSettingsReady';
 import { queryClient } from '@/lib/queryClient';
 
@@ -32,6 +33,7 @@ export default function RootLayout() {
     },
   };
 
+  useSessionEndedNotice();
   const ready = useSettingsReady();
   useEffect(() => {
     if (ready) SplashScreen.hide();

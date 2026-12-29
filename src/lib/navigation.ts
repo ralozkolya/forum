@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Linking, Share } from 'react-native';
 
 import { forumUrl, parseForumLink } from '@/api';
-import type { ForumSummary } from '@/models/types';
+import type { ForumSummary, Post } from '@/models/types';
 
 import { getStrings } from './i18n';
 import { snackbarMessage } from './store';
@@ -31,6 +31,26 @@ export function openForum(id: number, name?: string) {
 
 export function openCategory(id: number) {
   router.push({ pathname: '/category/[id]', params: { id: String(id) } });
+}
+
+export function openProfile(id: number, name?: string) {
+  router.push({ pathname: '/user/[id]', params: { id: String(id), ...(name ? { name } : {}) } });
+}
+
+export function openSignIn() {
+  router.push('/sign-in');
+}
+
+export function openIgnoredMembers() {
+  router.push('/ignored');
+}
+
+export function openReport({ author, number, reportUrl }: Post) {
+  if (!reportUrl) return;
+  router.push({
+    pathname: '/report',
+    params: { url: reportUrl, author: author.name, number: String(number) },
+  });
 }
 
 export function openVerification(url: string | null) {
@@ -69,6 +89,8 @@ export function openLink(href: string) {
       return openForum(link.id);
     case 'category':
       return openCategory(link.id);
+    case 'profile':
+      return openProfile(link.id);
     case 'home':
       return router.dismissTo('/');
     default:

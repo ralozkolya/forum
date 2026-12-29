@@ -8,6 +8,7 @@ export type ForumLink =
   | { kind: 'topic'; id: number; offset: number; postId: number | null }
   | { kind: 'forum'; id: number; offset: number }
   | { kind: 'category'; id: number }
+  | { kind: 'profile'; id: number }
   | { kind: 'home' };
 
 export function pageOffset(offset: number, perPage: number): number {
@@ -36,15 +37,23 @@ export function topicUrl(id: number, offset = 0): string {
   return withOffset(`${BASE}?showtopic=${id}`, pageOffset(offset, POSTS_PER_PAGE));
 }
 
+export function profileUrl(id: number): string {
+  return `${BASE}?showuser=${id}`;
+}
+
 // prune_day=100 means "all": the default age filter differs per forum.
-export function forumPageUrl(id: number, query: ForumQuery = {}): string {
+export function forumPageUrl(id: number, query: ForumQuery = {}, step = TOPICS_PER_PAGE): string {
   const sortBy = query.sortDirection === 'asc' ? 'A-Z' : 'Z-A';
-  const offset = pageOffset(query.offset ?? 0, TOPICS_PER_PAGE);
+  const offset = pageOffset(query.offset ?? 0, step);
   return `${BASE}?showforum=${id}&prune_day=100&sort_key=${query.sortKey ?? 'last_post'}&sort_by=${sortBy}&st=${offset}`;
 }
 
-export function topicPageUrl(id: number, offset = 0): string {
-  return `${BASE}?showtopic=${id}&st=${pageOffset(offset, POSTS_PER_PAGE)}`;
+export function ignoredMembersUrl(): string {
+  return `${BASE}?act=ignore`;
+}
+
+export function topicPageUrl(id: number, offset = 0, step = POSTS_PER_PAGE): string {
+  return `${BASE}?showtopic=${id}&st=${pageOffset(offset, step)}`;
 }
 
 export function parseForumLink(href: string): ForumLink | null {
@@ -81,6 +90,9 @@ export function parseForumLink(href: string): ForumLink | null {
 
   const categoryId = queryId(query, 'c');
   if (categoryId !== null && (act === null || act === 'SC')) return { kind: 'category', id: categoryId };
+
+  const memberId = queryId(query, 'showuser');
+  if (memberId !== null && act === null) return { kind: 'profile', id: memberId };
 
   const isHome = act === 'idx' || /^\??(?:s=[0-9a-f]*)?&*$/i.test(query);
   return isHome ? { kind: 'home' } : null;

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 
-import { isAllowedUrl, openInBrowser } from '@/lib/navigation';
+import { isAllowedUrl, openInBrowser, openLink, openProfile } from '@/lib/navigation';
 import { snackbarMessage } from '@/lib/store';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -23,4 +23,18 @@ test('a disallowed url is not opened and the user is told', async () => {
   expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   expect(router.push).not.toHaveBeenCalled();
   expect(snackbarMessage.get()).not.toBeNull();
+});
+
+test('a link to a member opens the profile screen, not the browser', () => {
+  openLink('https://forum.ge/?s=0123456789abcdef0123456789abcdef&amp;showuser=7');
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: '/user/[id]', params: { id: '7' } });
+  expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+});
+
+test('a profile opened by name passes the name on', () => {
+  openProfile(7, 'nino');
+  expect(router.push).toHaveBeenLastCalledWith({
+    pathname: '/user/[id]',
+    params: { id: '7', name: 'nino' },
+  });
 });

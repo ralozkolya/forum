@@ -9,24 +9,32 @@ import { BlockPathContext } from '../body/bodyContext';
 import { Block } from '../body/PostBody';
 import { PollCard } from '../PollCard';
 import { cardStyles } from './cardStyles';
+import { HiddenPost } from './HiddenPost';
 import { PostFooter } from './PostFooter';
 import { PostHeader } from './PostHeader';
 
 export type TopicListItem =
   | { type: 'intro'; key: string; topic: TopicInfo }
   | { type: 'poll'; key: string; poll: Poll }
+  | { type: 'hidden'; key: string; memberId: number }
   | { type: 'header'; key: string; post: Post; url: string }
   | { type: 'block'; key: string; block: BlockNode }
   | { type: 'footer'; key: string; post: Post };
 
 // Each body block is its own row so that a post with dozens of images is virtualised too.
-export function buildTopicItems({ topic, poll, posts, pagination }: TopicPage): TopicListItem[] {
+export function buildTopicItems(
+  { topic, poll, posts, pagination }: TopicPage,
+  revealedMembers: number[] = [],
+): TopicListItem[] {
   const items: TopicListItem[] = [];
-  if (pagination.offset === 0) {
-    items.push({ type: 'intro', key: 'intro', topic });
-    if (poll) items.push({ type: 'poll', key: 'poll', poll });
-  }
+  if (pagination.offset === 0) items.push({ type: 'intro', key: 'intro', topic });
+  if (poll) items.push({ type: 'poll', key: 'poll', poll });
   for (const post of posts) {
+    const memberId = post.author.id;
+    if (post.ignored && memberId !== null && !revealedMembers.includes(memberId)) {
+      items.push({ type: 'hidden', key: `${post.id}-hidden`, memberId });
+      continue;
+    }
     const url = `${topicUrl(topic.id, pagination.offset)}#entry${post.id}`;
     items.push({ type: 'header', key: `${post.id}-header`, post, url });
     post.body.forEach((block, index) =>
@@ -47,6 +55,8 @@ function renderRow(item: TopicListItem) {
       return <TopicIntro topic={item.topic} />;
     case 'poll':
       return <PollCard poll={item.poll} />;
+    case 'hidden':
+      return <HiddenPost memberId={item.memberId} />;
     case 'header':
       return <PostHeader post={item.post} url={item.url} />;
     case 'block':

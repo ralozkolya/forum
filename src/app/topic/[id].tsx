@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { ProgressBar } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,9 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lastPageOffset, POSTS_PER_PAGE, topicUrl } from '@/api';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { Pager } from '@/components/Pager';
+import { RevealContext } from '@/components/post/HiddenPost';
 import { buildTopicItems, TopicListRow, type TopicListItem } from '@/components/post/TopicListRow';
 import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/states';
+import { IgnoringContext, useIgnoring } from '@/hooks/useIgnoring';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
+import { PollVotingContext, usePollVoting } from '@/hooks/usePollVoting';
 import { useTopicPage } from '@/hooks/useTopicPage';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser, shareUrl } from '@/lib/navigation';
@@ -30,6 +33,8 @@ export default function TopicScreen() {
   const offset = parseOffset(params.offset);
   const query = useTopicPage(id, offset);
   const { data, error, isPlaceholderData } = query;
+  const voting = usePollVoting(id, data);
+  const ignoring = useIgnoring();
   const { refreshing, onRefresh } = useManualRefresh(query.refetch);
 
   const title = data?.topic.title ?? params.title ?? strings.topic.title;
@@ -65,13 +70,17 @@ export default function TopicScreen() {
           {error ? (
             <InlineError message={strings.refreshFailed} error={error} onRetry={onRefresh} />
           ) : null}
-          <PostList
-            // Remounting puts the new page at its top without scrolling through the old one.
-            key={data.pagination.offset}
-            page={data}
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-          />
+          <PollVotingContext value={voting}>
+            <IgnoringContext value={ignoring}>
+              <PostList
+                // Remounting puts the new page at its top without scrolling through the old one.
+                key={data.pagination.offset}
+                page={data}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            </IgnoringContext>
+          </PollVotingContext>
           <TopicPager page={data} offset={offset} pending={isPlaceholderData} />
         </>
       ) : error ? (
@@ -92,22 +101,30 @@ interface PostListProps {
 function PostList({ page, refreshing, onRefresh }: PostListProps) {
   const strings = useStrings();
   const insets = useSafeAreaInsets();
-  const items = useMemo(() => buildTopicItems(page), [page]);
+  const [revealed, setRevealed] = useState<number[]>([]);
+  // A member who is ignored again later is hidden again.
+  const stillIgnored = revealed.filter((id) =>
+    page.posts.some(({ author, ignored }) => ignored && author.id === id),
+  );
+  if (stillIgnored.length < revealed.length) setRevealed(stillIgnored);
+  const items = useMemo(() => buildTopicItems(page, revealed), [page, revealed]);
   const hasPager = page.pagination.totalPages > 1;
   return (
-    <FlatList
-      testID="post-list"
-      style={{ flex: 1 }}
-      data={items}
-      keyExtractor={keyExtractor}
-      renderItem={renderItem}
-      windowSize={11}
-      ListFooterComponent={
-        page.posts.length === 0 ? <EmptyState message={strings.topic.empty} /> : undefined
-      }
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      contentContainerStyle={{ paddingBottom: 8 + (hasPager ? 0 : insets.bottom) }}
-    />
+    <RevealContext value={(id) => setRevealed([...revealed, id])}>
+      <FlatList
+        testID="post-list"
+        style={{ flex: 1 }}
+        data={items}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        windowSize={11}
+        ListFooterComponent={
+          page.posts.length === 0 ? <EmptyState message={strings.topic.empty} /> : undefined
+        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        contentContainerStyle={{ paddingBottom: 8 + (hasPager ? 0 : insets.bottom) }}
+      />
+    </RevealContext>
   );
 }
 

@@ -42,6 +42,28 @@ test('page counts match the page links the site prints', () => {
   }
 });
 
+test("page links follow the member's own page size", () => {
+  const html = fixture('forum/f28-p1.html').replace(/&amp;st=(\d+)'>(\D*)\d+ /g, (_, start, dots) => {
+    const offset = Math.floor(Number(start) / 30) * 30;
+    return `&amp;st=${offset}'>${dots}${offset / 30 + 1} `;
+  });
+  expect(parseForum(html, 0).topics[0]).toMatchObject({ pageCount: 29, lastPageOffset: 840 });
+});
+
+test('the list a member sees has the same rows', () => {
+  const html = fixture('member/forum.html');
+  const { forum, pagination, subforums, topics } = parseForum(html, 0);
+  expect(forum).toEqual({ id: 28, name: 'Games' });
+  expect(pagination).toMatchObject({ perPage: 40, currentPage: 1, totalPages: 192 });
+  expect(subforums).toHaveLength(6);
+  expect(topics.map((t) => t.id)).toEqual(
+    idsIn(html, /<!-- Begin (?:Pinned )?Topic Entry (\d+) -->/g),
+  );
+  for (const topic of topics) {
+    expect([topic.startedAt, topic.lastPostAt, topic.starter, topic.lastPoster]).not.toContain(null);
+  }
+});
+
 test('reads one pinned topic completely', () => {
   expect(page('f28-p1').topics[0]).toEqual({
     id: 900000047,
@@ -58,6 +80,7 @@ test('reads one pinned topic completely', () => {
     lastPostAt: Date.parse('2026-06-05T09:54:00Z'),
     lastPoster: { id: 9000063, name: 'user63' },
     pageCount: 58,
+    lastPageOffset: 855,
   });
 });
 

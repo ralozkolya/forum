@@ -1,5 +1,8 @@
 export type Timestamp = number;
 
+// A date without a time, as midnight UTC. Never convert it to another time zone.
+export type CalendarDate = number;
+
 export interface ForumRef {
   id: number;
   name: string;
@@ -8,6 +11,12 @@ export interface ForumRef {
 export interface UserRef {
   id: number | null;
   name: string;
+}
+
+/** Who is signed in. */
+export interface Member extends UserRef {
+  /** Minutes east of UTC of the times the forum shows this member; undefined until it is known. */
+  utcOffset?: number;
 }
 
 export type RedirectTarget =
@@ -73,6 +82,7 @@ export interface TopicSummary {
   lastPostAt: Timestamp | null;
   lastPoster: UserRef | null;
   pageCount: number;
+  lastPageOffset: number;
 }
 
 export type TopicSortKey =
@@ -113,10 +123,16 @@ export interface TextMarks {
 export type InlineNode =
   | { type: 'text'; text: string; marks?: TextMarks }
   | { type: 'link'; href: string; children: InlineNode[] }
-  | { type: 'emoticon'; code: string; url: string }
+  // The scale of the text it stands in, when that is not 1.
+  | { type: 'emoticon'; code: string; url: string; scale?: number }
   | { type: 'lineBreak' };
 
-export type EmbedProvider = 'youtube' | 'facebook' | 'twitter' | 'other';
+export interface VideoMetadata {
+  aspectRatio: number | null;
+  posterUrl: string | null;
+}
+
+export type EmbedProvider = 'youtube' | 'facebook' | 'twitter' | 'tiktok' | 'other';
 
 export type BlockNode =
   | { type: 'paragraph'; children: InlineNode[] }
@@ -137,7 +153,7 @@ export type BlockNode =
       type: 'embed';
       provider: EmbedProvider;
       url: string;
-      // YouTube only.
+      // YouTube and TikTok only.
       videoId: string | null;
       isVideo: boolean;
       // The size the post's iframe asked for.
@@ -167,18 +183,56 @@ export interface Post {
   body: BlockNode[];
   signature: BlockNode[] | null;
   edited: PostEdit | null;
+  /** The forum gives these two links to members only. */
+  ignoreUrl: string | null;
+  reportUrl: string | null;
+  /** Whether the member ignores the author. The post is on the page all the same. */
+  ignored: boolean;
+}
+
+export interface IgnoredMember {
+  id: number;
+  name: string;
+  joined: CalendarDate | null;
+  postCount: number | null;
+  /** Ignoring and its opposite have the same address: every request to it changes the state. */
+  toggleUrl: string;
 }
 
 export interface PollOption {
   text: string;
-  votes: number;
+  /** Null until the member has voted. */
+  votes: number | null;
   percent: number | null;
+  /** What the vote form sends for this choice; null when the poll shows results. */
+  value: number | null;
+}
+
+export type FormField = [name: string, value: string];
+
+export interface ReportForm {
+  action: string;
+  hidden: FormField[];
+  /** The name of the field for the member's text. */
+  messageField: string;
+  maxLength: number | null;
+}
+
+export interface VoteForm {
+  action: string;
+  hidden: FormField[];
+  /** What each button adds to the form when it is pressed. */
+  vote: FormField;
+  /** Shows the results and gives the vote up for good; null when the form has no such button. */
+  nullVote: FormField | null;
 }
 
 export interface Poll {
   question: string;
   options: PollOption[];
   totalVotes: number | null;
+  /** Null when the viewer cannot vote. */
+  voteForm: VoteForm | null;
 }
 
 export interface TopicInfo {
@@ -198,6 +252,41 @@ export interface TopicPage {
   poll: Poll | null;
   posts: Post[];
   pagination: Pagination;
+}
+
+export interface ProfileActivity {
+  postCount: number | null;
+  postsPerDay: number | null;
+  joined: CalendarDate | null;
+  lastPostAt: Timestamp | null;
+  mostActiveIn: { forum: ForumRef; postCount: number | null } | null;
+  online: boolean | null;
+}
+
+export interface ProfileInformation {
+  website: string | null;
+  birthday: CalendarDate | null;
+  location: string | null;
+  interests: string | null;
+  gender: string | null;
+}
+
+export interface ProfileContact {
+  skype: string | null;
+  icq: string | null;
+  yahoo: string | null;
+  msn: string | null;
+}
+
+export interface Profile {
+  name: string;
+  title: string | null;
+  group: string | null;
+  avatarUrl: string | null;
+  activity: ProfileActivity;
+  information: ProfileInformation;
+  contact: ProfileContact;
+  signature: BlockNode[] | null;
 }
 
 export type ForumErrorKind =

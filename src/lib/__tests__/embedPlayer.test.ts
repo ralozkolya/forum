@@ -49,6 +49,7 @@ describe('embedPlayer', () => {
     expect(embedPlayer({ ...facebook, isVideo: false })).toBeNull();
     expect(embedPlayer(buildEmbed({ videoId: null }))).toBeNull();
     expect(embedPlayer(buildEmbed({ provider: 'twitter' }))).toBeNull();
+    expect(embedPlayer(buildEmbed({ provider: 'tiktok', videoId: '12' }))).toBeNull();
     expect(embedPlayer(buildEmbed({ provider: 'other' }))).toBeNull();
   });
 });
@@ -77,6 +78,10 @@ test.each([
   ['https://www.youtube-nocookie.com/embed/x', false, 'allow'],
   ['https://www.youtube.com/watch?v=x', undefined, 'browser'],
   ['https://www.facebook.com/login', true, 'browser'],
+  ['https://www.tiktok.com/player/v1/12', false, 'allow'],
+  ['https://www.tiktok.com/player/v1/12', undefined, 'browser'],
+  ['https://www.tiktok.com/@some.user', undefined, 'browser'],
+  ['snssdk1233://aweme/detail/12', undefined, 'block'],
   [`${PLAYER_ORIGIN}.evil.example/`, undefined, 'browser'],
   ['intent://www.youtube.com/#Intent;end', undefined, 'block'],
   ['javascript:alert(1)', true, 'block'],

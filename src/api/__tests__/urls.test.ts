@@ -1,4 +1,12 @@
-import { categoryUrl, forumUrl, homeUrl, lastPageOffset, parseForumLink, topicUrl } from '../index';
+import {
+  categoryUrl,
+  forumUrl,
+  homeUrl,
+  lastPageOffset,
+  parseForumLink,
+  profileUrl,
+  topicUrl,
+} from '../index';
 import { forumPageUrl, topicPageUrl } from '../urls';
 
 const S = 's=0123456789abcdef0123456789abcdef';
@@ -10,6 +18,7 @@ test('canonical urls', () => {
   expect(forumUrl(29, 40)).toBe('https://forum.ge/?showforum=29&st=40');
   expect(topicUrl(5)).toBe('https://forum.ge/?showtopic=5');
   expect(topicUrl(5, 15)).toBe('https://forum.ge/?showtopic=5&st=15');
+  expect(profileUrl(7)).toBe('https://forum.ge/?showuser=7');
 });
 
 test('request urls', () => {
@@ -53,6 +62,8 @@ test.each<[string, unknown]>([
   ['https://forum.ge/?showforum=40', { kind: 'category', id: 36 }],
   ['https://forum.ge/?c=36', { kind: 'category', id: 36 }],
   ['https://forum.ge/?act=SC&amp;c=17', { kind: 'category', id: 17 }],
+  ['https://forum.ge/?showuser=5', { kind: 'profile', id: 5 }],
+  [`http://www.forum.ge/index.php?${S}&amp;showuser=5&amp;x=1`, { kind: 'profile', id: 5 }],
   ['https://forum.ge', { kind: 'home' }],
   ['https://forum.ge/index.php', { kind: 'home' }],
   [`https://forum.ge/?${S}&amp;act=idx`, { kind: 'home' }],
@@ -60,7 +71,9 @@ test.each<[string, unknown]>([
   ['https://forum.ge/?act=Login&CODE=00', null],
   ['https://forum.ge/?act=Print&client=printer&f=29&t=5', null],
   ['https://forum.ge/?act=Post&f=29&t=5', null],
-  ['https://forum.ge/?showuser=5', null],
+  ['https://forum.ge/?act=Msg&CODE=02&showuser=5', null],
+  ['https://forum.ge/?showuser=', null],
+  ['https://example.com/?showuser=5', null],
   ['https://img.forum.ge/attach/post-1.jpg', null],
   ['https://forum.ge/avatars/av-1.jpg', null],
   ['https://forum.ge.evil.com/?showtopic=5', null],

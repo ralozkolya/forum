@@ -31,6 +31,7 @@ export const en = {
     http: 'The forum server returned an error.',
     parse: 'This page could not be read. The forum layout may have changed.',
   } satisfies Record<ForumErrorKind, string>,
+  noPermissionForMember: 'Your account does not have access to this page.',
   unknownError: 'Something went wrong.',
   stillBlocked:
     'The check was passed, but the forum still refuses this app. Open the page in your browser instead.',
@@ -47,6 +48,24 @@ export const en = {
     hint: 'Complete the check below. This closes by itself when it is done.',
     loadFailed: 'The check could not be loaded.',
     done: 'Check passed. Reloading.',
+  },
+
+  auth: {
+    signIn: 'Sign in',
+    signOut: 'Sign out',
+    username: 'Username',
+    password: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    note: 'Your username and password are sent only to forum.ge. The app does not store your password.',
+    wrongCredentials: 'Wrong username or password.',
+    failed: 'Could not sign in. Try again.',
+    signedInAs: (name: string) => `Signed in as ${name}`,
+    signedOut: 'Signed out.',
+    signOutFailed: 'Could not sign out. Try again.',
+    sessionEnded: 'Your session has ended. Sign in again.',
+    forgotPassword: 'Forgot password?',
+    register: 'Register',
   },
 
   settings: {
@@ -70,6 +89,12 @@ export const en = {
       forumDescription:
         'Times are shown as on the forum, in Tbilisi time (UTC+4), wherever you are.',
     },
+    polls: 'Polls',
+    pollResultsBeforeVoting: {
+      title: 'Show results before voting',
+      description:
+        "The forum shows a poll's results to members only after they vote. When on, the app loads the results without your sign-in, so you can see them first and still vote.",
+    },
     privacy: 'Privacy',
     facebookDirectPlay: {
       title: 'Play Facebook videos with one tap',
@@ -80,6 +105,11 @@ export const en = {
       title: 'Show tweets automatically',
       description:
         'Loads tweets together with the page, which contacts Twitter for every tweet in a topic. When off, a tweet loads only after you tap it.',
+    },
+    autoExpandTiktok: {
+      title: 'Show TikTok videos automatically',
+      description:
+        "Loads TikTok's player together with the page, which contacts TikTok for every TikTok video in a topic. When off, a video loads only after you tap it.",
     },
   },
 
@@ -133,7 +163,64 @@ export const en = {
       date ? `Edited by ${by} · ${date}` : `Edited by ${by}`,
     votes: (count: string, raw: number) => `${count} ${plural(raw, 'vote', 'votes')}`,
     totalVotes: (count: string) => `Total votes: ${count}`,
+    vote: 'Vote',
+    voted: 'Your vote was recorded.',
+    voteFailed: 'Your vote could not be recorded. Try again.',
+    nullVote: 'View results without voting',
+    nullVoteConfirmTitle: 'Give up your vote?',
+    nullVoteConfirmBody:
+      'The forum will show you the results, but you will not be able to vote in this poll afterwards. This cannot be undone.',
+    nullVoteConfirm: 'Give up my vote',
+    nullVoteFailed: 'The request could not be completed. Try again.',
+    signInToVote: 'Sign in to vote',
+    resultsAfterVoting: 'The results are shown after you vote.',
+    resultsFailed: 'The results could not be loaded.',
     postActions: (number: number) => `Actions for post ${number}`,
+  },
+
+  moderation: {
+    ignore: 'Ignore',
+    stopIgnoring: 'Stop ignoring',
+    ignoredMembers: 'Ignored members',
+    noIgnoredMembers: 'You are not ignoring anyone.',
+    ignoreConfirmTitle: 'Ignore this member?',
+    ignoreConfirmBody: (name: string) =>
+      `Posts by ${name} will be hidden in topics. You can show them with a tap, or stop ignoring this member at any time.`,
+    ignoreConfirm: 'Ignore',
+    ignored: (name: string) => `${name} is now ignored.`,
+    unignored: (name: string) => `${name} is no longer ignored.`,
+    ignoreFailed: 'The change could not be saved. Try again.',
+    hiddenPost: 'You are ignoring this member. Tap to show their posts on this page.',
+    report: 'Report',
+    reportTitle: 'Report to moderators',
+    reportMessage: 'Message to the moderators',
+    send: 'Send',
+    reportSent: 'The report was sent.',
+    reportFailed: 'The report could not be sent. Try again.',
+  },
+
+  profile: {
+    title: 'Profile',
+    notFound: 'This profile could not be found.',
+    activity: 'Activity',
+    information: 'Information',
+    contact: 'Contact',
+    signature: 'Signature',
+    posts: 'Posts',
+    postsPerDay: 'Posts per day',
+    joined: 'Joined',
+    lastPost: 'Last post',
+    mostActiveIn: 'Most active in',
+    status: 'Status',
+    online: 'Online',
+    offline: 'Offline',
+    website: 'Website',
+    birthday: 'Birthday',
+    location: 'Location',
+    interests: 'Interests',
+    gender: 'Gender',
+    male: 'Male',
+    female: 'Female',
   },
 
   pager: {
@@ -154,6 +241,8 @@ export const en = {
     image: 'Image',
     imageFailed: 'Image failed to load. Tap to open.',
     playVideo: 'Play video',
+    showVideo: 'Show video',
+    hideVideo: 'Hide video',
     videoFailed: 'This video could not be played here.',
     showTweet: 'Show tweet',
     hideTweet: 'Hide tweet',

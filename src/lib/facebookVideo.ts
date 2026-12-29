@@ -1,9 +1,5 @@
+import type { VideoMetadata } from '@/models/types';
 import { decodeEntities } from '@/parsers/html';
-
-export interface FacebookVideo {
-  aspectRatio: number | null;
-  posterUrl: string | null;
-}
 
 interface Size {
   width: number;
@@ -59,7 +55,7 @@ function toSize(width: string | undefined, height: string | undefined): Size | n
 const tagSize = (tag: string, prefix = '') =>
   toSize(attribute(tag, `${prefix}width`), attribute(tag, `${prefix}height`));
 
-export function parseFacebookVideo(html: string): FacebookVideo {
+export function parseFacebookVideo(html: string): VideoMetadata {
   const video = findTags(html, 'video')[0] ?? '';
   const rendered = tagSize(video, 'data-video-') ?? tagSize(video);
   const original = toSize(

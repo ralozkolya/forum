@@ -3,6 +3,7 @@ import type { Breadcrumb, ForumRef, ForumSummary, UserRef } from '@/models/types
 import { REDIRECT_FORUMS } from './constants';
 import { parseSiteDate } from './dates';
 import { cleanText, htmlToText, parseCount, queryId, type Dom, type Selection } from './html';
+import { secureUrl } from './url';
 
 export function parseUser(scope: Selection): UserRef | null {
   const link = scope.find('a[href*="showuser="]').first();
@@ -11,6 +12,11 @@ export function parseUser(scope: Selection): UserRef | null {
   }
   const name = cleanText(scope.text()).replace(/^.*\bby:\s*/, '');
   return name ? { id: null, name } : null;
+}
+
+export function parseAvatarUrl(src: string | undefined): string | null {
+  const url = secureUrl(src);
+  return url && !/\/avatars\/noavatar\./.test(url) ? url : null;
 }
 
 export function parseBreadcrumbs($: Dom): Breadcrumb[] {

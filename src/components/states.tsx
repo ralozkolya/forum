@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Divider, Icon, Text, useTheme } from 'react-native-paper';
 
+import { memberSession } from '@/api/memberSession';
 import { useStrings } from '@/lib/i18n';
 import { isAllowedUrl, openInBrowser, openVerification } from '@/lib/navigation';
+import { useStore } from '@/lib/store';
 import type { Strings } from '@/lib/strings';
 import { ForumError } from '@/models/types';
 
@@ -69,12 +71,16 @@ interface ErrorStateProps {
   error: unknown;
   onRetry: () => void;
   url?: string;
+  notFoundMessage?: string;
 }
 
-export function ErrorState({ error, onRetry, url }: ErrorStateProps) {
+export function ErrorState({ error, onRetry, url, notFoundMessage }: ErrorStateProps) {
   const strings = useStrings();
   const { colors } = useTheme();
   const target = url ?? (error instanceof ForumError ? error.url : null);
+  const isMember = useStore(memberSession.store) !== null;
+  const isNotFound = error instanceof ForumError && error.kind === 'not_found';
+  const isForbidden = error instanceof ForumError && error.kind === 'no_permission';
   const siteText =
     error instanceof ForumError && error.kind === 'site_message' ? error.message : null;
   const { inApp, browser } = errorActions(error, onRetry, target, strings);
@@ -84,7 +90,9 @@ export function ErrorState({ error, onRetry, url }: ErrorStateProps) {
     <View style={styles.fill}>
       <Icon source="alert-circle-outline" size={48} color={colors.error} />
       <Text variant="bodyLarge" style={styles.centered}>
-        {errorMessage(error, strings)}
+        {(isNotFound && notFoundMessage) ||
+          (isForbidden && isMember && strings.noPermissionForMember) ||
+          errorMessage(error, strings)}
       </Text>
       {siteText ? (
         <Text variant="bodyMedium" style={[styles.centered, { color: colors.onSurfaceVariant }]}>

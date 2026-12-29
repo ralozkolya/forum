@@ -13,9 +13,11 @@ export default function SettingsScreen() {
   const language = useSetting('language');
   const facebookDirectPlay = useSetting('facebookDirectPlay');
   const autoExpandTweets = useSetting('autoExpandTweets');
+  const autoExpandTiktok = useSetting('autoExpandTiktok');
   const clock24 = useSetting('clock24');
   const relativeTimes = useSetting('relativeTimes');
   const timeZone = useSetting('timeZone');
+  const pollResultsBeforeVoting = useSetting('pollResultsBeforeVoting');
   return (
     <>
       <Stack.Screen options={{ title: strings.settings.title }} />
@@ -56,6 +58,14 @@ export default function SettingsScreen() {
             />
           ))}
         </List.Section>
+        <List.Section title={strings.settings.polls}>
+          <SwitchRow
+            title={strings.settings.pollResultsBeforeVoting.title}
+            description={strings.settings.pollResultsBeforeVoting.description}
+            value={pollResultsBeforeVoting}
+            onChange={(value) => void settings.set('pollResultsBeforeVoting', value)}
+          />
+        </List.Section>
         <List.Section title={strings.settings.privacy}>
           <SwitchRow
             title={strings.settings.facebookDirectPlay.title}
@@ -68,6 +78,12 @@ export default function SettingsScreen() {
             description={strings.settings.autoExpandTweets.description}
             value={autoExpandTweets}
             onChange={(value) => void settings.set('autoExpandTweets', value)}
+          />
+          <SwitchRow
+            title={strings.settings.autoExpandTiktok.title}
+            description={strings.settings.autoExpandTiktok.description}
+            value={autoExpandTiktok}
+            onChange={(value) => void settings.set('autoExpandTiktok', value)}
           />
         </List.Section>
       </ScrollView>

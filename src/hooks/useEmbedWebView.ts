@@ -13,6 +13,13 @@ import { openInBrowser } from '@/lib/navigation';
 // Everything has to reach onShouldStartLoadWithRequest; WebView opens the rest in external apps.
 const ORIGIN_WHITELIST = ['*'];
 
+// The list scrolls, never the embed; a page zoomed in by a pinch would scroll by itself.
+export const FIXED_PAGE_PROPS: WebViewProps = {
+  scrollEnabled: false,
+  overScrollMode: 'never',
+  setBuiltInZoomControls: false,
+};
+
 interface Options {
   // Set when that page is the top document itself.
   pluginUrl?: string;

@@ -1,4 +1,5 @@
 import {
+  formatCalendarDate,
   formatCompactNumber,
   formatDateTime,
   formatListTime,
@@ -136,6 +137,12 @@ describe('time zone', () => {
     expect(formatDateTime(date, forum)).toBe('Jan 11, 2026, 01:30');
     expect(formatDateTime(date, { ...forum, clock24: false })).toBe('Jan 11, 2026, 1:30 AM');
     expect(formatDateTime(date, { ...forum, strings: ka })).toBe('11 იან. 2026, 01:30');
+  });
+
+  test('a calendar date never moves', () => {
+    const birthday = Date.UTC(1985, 5, 7);
+    expect(formatCalendarDate(birthday, en)).toBe('Jun 7, 1985');
+    expect(formatCalendarDate(birthday, ka)).toBe('7 ივნ. 1985');
   });
 
   test('the current year is the one in the chosen zone', () => {

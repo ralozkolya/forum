@@ -1,4 +1,12 @@
-import type { BlockNode, ForumPage, ForumSummary, Post, TopicPage, TopicSummary } from '@/models/types';
+import type {
+  BlockNode,
+  ForumPage,
+  ForumSummary,
+  Post,
+  Profile,
+  TopicPage,
+  TopicSummary,
+} from '@/models/types';
 
 export const paragraph = (text: string): BlockNode => ({
   type: 'paragraph',
@@ -45,6 +53,7 @@ export const buildTopic = (overrides: Partial<TopicSummary> = {}): TopicSummary 
   lastPostAt: null,
   lastPoster: null,
   pageCount: 1,
+  lastPageOffset: 0,
   ...overrides,
 });
 
@@ -82,6 +91,9 @@ export const buildPost = (overrides: Partial<Post> = {}): Post => ({
   body: [paragraph('Hello')],
   signature: null,
   edited: null,
+  ignoreUrl: null,
+  reportUrl: null,
+  ignored: false,
   ...overrides,
 });
 
@@ -97,4 +109,24 @@ export const buildTopicPage = (posts: Post[], offset = 0, totalItems = posts.len
     currentPage: offset / 15 + 1,
     totalPages: Math.max(1, Math.ceil(totalItems / 15)),
   },
+});
+
+// Only what every member has.
+export const buildProfile = (overrides: Partial<Profile> = {}): Profile => ({
+  name: 'nino',
+  title: null,
+  group: 'Members',
+  avatarUrl: null,
+  activity: {
+    postCount: 0,
+    postsPerDay: null,
+    joined: null,
+    lastPostAt: null,
+    mostActiveIn: null,
+    online: null,
+  },
+  information: { website: null, birthday: null, location: null, interests: null, gender: null },
+  contact: { skype: null, icq: null, yahoo: null, msn: null },
+  signature: null,
+  ...overrides,
 });

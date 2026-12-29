@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import { use, useState } from 'react';
-import { Image, Text as NativeText, useWindowDimensions, type TextStyle } from 'react-native';
+import { Text as NativeText, useWindowDimensions, type TextStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
 import { readableColor } from '@/lib/color';
@@ -17,6 +18,8 @@ const EMOTICON_EM = 1.1;
 // has to stay within the line's descent, which is about 0.29em.
 const EMOTICON_DROP_EM = 0.2;
 
+const clampScale = (scale: number | undefined) => Math.min(2, Math.max(0.75, scale ?? 1));
+
 function markStyle(
   marks: TextMarks,
   fontSize: number,
@@ -26,8 +29,7 @@ function markStyle(
   const decoration = [marks.underline && 'underline', marks.strike && 'line-through']
     .filter(Boolean)
     .join(' ') as TextStyle['textDecorationLine'];
-  const scaledSize =
-    marks.scale && marks.scale !== 1 && fontSize * Math.min(2, Math.max(0.75, marks.scale));
+  const scaledSize = marks.scale && marks.scale !== 1 && fontSize * clampScale(marks.scale);
   const color = inLink ? undefined : readableColor(marks.color, background);
   return {
     ...(marks.bold && { fontWeight: '700' }),
@@ -43,6 +45,7 @@ function Emoticon({ code, url, em }: { code: string; url: string; em: number }) 
   if (failed) return code;
   const size = Math.round(em * EMOTICON_EM);
   return (
+    // expo-image plays animated GIFs; the Image of React Native shows their first frame in Expo Go.
     <Image
       source={{ uri: url }}
       accessibilityLabel={code}
@@ -51,7 +54,7 @@ function Emoticon({ code, url, em }: { code: string; url: string; em: number }) 
         height: size,
         transform: [{ translateY: em * EMOTICON_DROP_EM }],
       }}
-      resizeMode="contain"
+      contentFit="contain"
       onError={() => setFailed(true)}
     />
   );
@@ -72,8 +75,18 @@ function InlineRun({ node, inLink = false }: { node: InlineNode; inLink?: boolea
       );
     case 'lineBreak':
       return '\n';
-    case 'emoticon':
-      return <Emoticon code={node.code} url={node.url} em={fontSize * fontScale} />;
+    case 'emoticon': {
+      const scale = clampScale(node.scale);
+      const emoticon = <Emoticon code={node.code} url={node.url} em={fontSize * scale * fontScale} />;
+      if (scale === 1) return emoticon;
+      // The line has to be as high as for text of that size, or the emoticon is clipped.
+      const scaledSize = fontSize * scale;
+      return (
+        <NativeText style={{ fontSize: scaledSize, lineHeight: scaledSize * LINE_HEIGHT }}>
+          {emoticon}
+        </NativeText>
+      );
+    }
     case 'link':
       return (
         <NativeText

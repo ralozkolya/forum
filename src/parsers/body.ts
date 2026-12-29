@@ -24,7 +24,7 @@ interface OpenTag {
 
 type InlineItem = { link: Link | null } & (
   | { kind: 'text'; text: string; marks: TextMarks }
-  | { kind: 'emoticon'; code: string; url: string }
+  | { kind: 'emoticon'; code: string; url: string; scale?: number }
   | { kind: 'break' }
 );
 
@@ -158,14 +158,26 @@ const PLAIN_EMBED = {
   height: null,
 } as const;
 
+function hostOf(url: string): string {
+  // The whole authority has to match, so that "host:x@other" is not taken for its first part.
+  return /^https:\/\/([^/?#:@]+)(?::\d+)?(?=[/?#]|$)/.exec(url)?.[1].toLowerCase() ?? '';
+}
+
+const isOnDomain = (host: string, domain: string) => host === domain || host.endsWith(`.${domain}`);
+
+function tiktokVideoId(url: string): string | null {
+  const path = url.replace(/[?#].*$/, '');
+  return /\/(?:embed(?:\/v\d+)?|player\/v1|video)\/(\d+)\/?$/.exec(path)?.[1] ?? null;
+}
+
 export function embedFromUrl(
   raw: string | undefined,
   size: { width?: string; height?: string } = {},
 ): BlockNode | null {
   const url = secureUrl(raw);
   if (!url) return null;
-  const host = /^https:\/\/([^/?#:]+)/.exec(url)?.[1].toLowerCase() ?? '';
-  const isHost = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  const host = hostOf(url);
+  const isHost = (domain: string) => isOnDomain(host, domain);
   const embed = { ...PLAIN_EMBED, url, width: pixels(size.width), height: pixels(size.height) };
 
   if (isHost('youtube.com') || isHost('youtube-nocookie.com') || isHost('youtu.be')) {
@@ -190,6 +202,10 @@ export function embedFromUrl(
   }
   if (isHost('twitter.com') || isHost('x.com')) {
     return { ...embed, provider: 'twitter' };
+  }
+  if (isHost('tiktok.com')) {
+    const videoId = tiktokVideoId(url);
+    if (videoId) return { ...embed, provider: 'tiktok', videoId, isVideo: true };
   }
   return { ...embed, provider: 'other' };
 }
@@ -264,7 +280,12 @@ function buildParagraph(items: InlineItem[]): InlineNode[] {
     }
     if (item.kind === 'break') target.push({ type: 'lineBreak' });
     else if (item.kind === 'emoticon') {
-      target.push({ type: 'emoticon', code: item.code, url: item.url });
+      target.push({
+        type: 'emoticon',
+        code: item.code,
+        url: item.url,
+        ...(item.scale && { scale: item.scale }),
+      });
     } else if (Object.keys(item.marks).length > 0) {
       target.push({ type: 'text', text: item.text, marks: item.marks });
     } else {
@@ -438,13 +459,17 @@ class BodyBuilder {
     frame.inline.push(item);
   }
 
+  private get marks(): TextMarks {
+    const marks: TextMarks = Object.assign({}, ...this.tags.map((tag) => tag.marks));
+    if (marks.scale === 1) delete marks.scale;
+    return marks;
+  }
+
   private text(raw: string) {
     const text = decodeEntities(raw).replace(/\s+/g, ' ');
     if (!text) return;
     if (text === ' ' && (this.top.pendingBreaks > 0 || this.top.inline.length === 0)) return;
-    const marks: TextMarks = Object.assign({}, ...this.tags.map((tag) => tag.marks));
-    if (marks.scale === 1) delete marks.scale;
-    this.inline({ kind: 'text', text, marks, link: this.link });
+    this.inline({ kind: 'text', text, marks: this.marks, link: this.link });
   }
 
   private get link(): Link | null {
@@ -488,6 +513,7 @@ class BodyBuilder {
       }
       case 'blockquote':
         if (/\btwitter-/.test(attrs.class ?? '')) return this.tweet();
+        if (/(?:^|\s)tiktok-embed(?:\s|$)/.test(attrs.class ?? '')) return this.tiktok(attrs);
         break;
       case 'a': {
         this.closeTag('a');
@@ -545,6 +571,25 @@ class BodyBuilder {
     }
   }
 
+  private tiktok(attrs: Record<string, string>) {
+    const cite = secureUrl(attrs.cite);
+    const url = cite && isOnDomain(hostOf(cite), 'tiktok.com') ? cite : null;
+    const posted = attrs['data-video-id'] ?? '';
+    const videoId = /^\d+$/.test(posted) ? posted : url && tiktokVideoId(url);
+    const node: BlockNode | null = videoId
+      ? {
+          ...PLAIN_EMBED,
+          provider: 'tiktok',
+          url: url ?? `https://www.tiktok.com/player/v1/${videoId}`,
+          videoId,
+          isVideo: true,
+        }
+      : embedFromUrl(url ?? undefined);
+    if (!node) return this.flush();
+    this.takeContent('blockquote');
+    this.block(node);
+  }
+
   private image(attrs: Record<string, string>) {
     const url = secureUrl(attrs.src);
     const code = this.emoticonCode;
@@ -555,7 +600,14 @@ class BodyBuilder {
     }
     const fileName = /\/html\/emoticons\/([^/?#]+)\.\w+$/.exec(url)?.[1];
     if (code || fileName) {
-      this.inline({ kind: 'emoticon', code: code || `:${fileName}:`, url, link: this.link });
+      const { scale } = this.marks;
+      this.inline({
+        kind: 'emoticon',
+        code: code || `:${fileName}:`,
+        url,
+        link: this.link,
+        ...(scale && { scale }),
+      });
       return;
     }
     this.block({

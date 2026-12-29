@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { PostBody } from '@/components/body/PostBody';
 import { paragraph } from '@/lib/testing/builders';
@@ -54,8 +55,25 @@ test('emoticon falls back to its code when the image fails', async () => {
     type: 'paragraph',
     children: [{ type: 'emoticon', code: ':D', url: 'https://forum.ge/biggrin.gif' }],
   });
-  await fireEvent(screen.getByLabelText(':D'), 'error');
+  await fireEvent(screen.getByLabelText(':D'), 'error', { nativeEvent: { error: 'failed' } });
   expect(screen.getByText(':D')).toBeOnTheScreen();
+});
+
+test('an emoticon in larger text is larger and gets a line of that height', async () => {
+  const url = 'https://forum.ge/biggrin.gif';
+  await renderBody({
+    type: 'paragraph',
+    children: [
+      { type: 'emoticon', code: ':a:', url },
+      { type: 'emoticon', code: ':b:', url, scale: 2 },
+      { type: 'emoticon', code: ':c:', url, scale: 9 },
+    ],
+  });
+  const width = (code: string) =>
+    StyleSheet.flatten<ViewStyle>(screen.getByLabelText(code).props.style)?.width as number;
+  expect(width(':b:')).toBe(2 * width(':a:'));
+  expect(width(':c:')).toBe(width(':b:'));
+  expect(screen.getByLabelText(':b:').parent).toHaveStyle({ fontSize: 32 });
 });
 
 test('forum links open in the app', async () => {

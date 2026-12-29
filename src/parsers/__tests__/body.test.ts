@@ -300,6 +300,18 @@ describe('links and images', () => {
       p('a ', { type: 'emoticon', code: ':lol:', url: 'https://forum.ge/html/emoticons/lol.gif' }, ' b'),
     ]);
   });
+  test('an emoticon takes the size of the text around it', () => {
+    const emoticon = "<!--emo&:lol:--><img src='//forum.ge/html/emoticons/lol.gif' /><!--endemo-->";
+    expect(
+      parseBody(`<span style='font-size:22pt;line-height:100%'>${emoticon} big</span>${emoticon}`),
+    ).toEqual([
+      p(
+        { type: 'emoticon', code: ':lol:', url: 'https://forum.ge/html/emoticons/lol.gif', scale: 2 },
+        text(' big', { scale: 2 }),
+        { type: 'emoticon', code: ':lol:', url: 'https://forum.ge/html/emoticons/lol.gif' },
+      ),
+    ]);
+  });
 });
 
 describe('containers', () => {
@@ -385,6 +397,76 @@ describe('embeds and dropped markup', () => {
         '<iframe src="https://www.facebook.com/plugins/video.php?height=1&amp;href=https%3A%2F%2Fwww.facebook.com%2Fwatch%2F%3Fv%3D12&amp;show_text=0"></iframe>',
       ),
     ).toMatchObject([{ provider: 'facebook', url: 'https://www.facebook.com/watch/?v=12' }]);
+  });
+  describe('TikTok', () => {
+    const ID = '1234567890123456789';
+    const URL = `https://www.tiktok.com/@some.user/video/${ID}`;
+    const SCRIPT = '<script async src="https://www.tiktok.com/embed.js"></script>';
+    const quote = (attrs: string) =>
+      parseBody(`a<blockquote class="tiktok-embed" ${attrs}><section></section></blockquote>${SCRIPT}<br />b`);
+    const video = (url = URL) => ({
+      type: 'embed',
+      provider: 'tiktok',
+      url,
+      videoId: ID,
+      isVideo: true,
+      width: null,
+      height: null,
+    });
+
+    test.each([
+      ['both attributes', `cite="${URL}" data-video-id="${ID}"`, URL],
+      ['only the address', `cite="${URL}?lang=en"`, `${URL}?lang=en`],
+      ['an unusable id', `cite="${URL}" data-video-id="12/../x"`, URL],
+      ['only the id', `data-video-id="${ID}"`, `https://www.tiktok.com/player/v1/${ID}`],
+      [
+        'a foreign address',
+        `cite="https://tiktok.com.evil.example/video/1" data-video-id="${ID}"`,
+        `https://www.tiktok.com/player/v1/${ID}`,
+      ],
+    ])('a block with %s is a video', (_, attrs, url) => {
+      expect(quote(attrs)).toEqual([p('a'), video(url), p('b')]);
+    });
+
+    test.each([
+      '',
+      'data-video-id="12a"',
+      `cite="https://eviltiktok.com/@u/video/${ID}"`,
+      `cite="https://www.tiktok.com:x@evil.example/video/${ID}"`,
+      'cite="javascript:alert(1)" data-video-id="x"',
+    ])('a block with nothing usable (%s) is dropped', (attrs) => {
+      expect(quote(attrs)).toEqual([p('a'), p('b')]);
+    });
+
+    test('an address without a video is a plain card', () => {
+      const url = 'https://www.tiktok.com/@some.user';
+      const card = { provider: 'other', url, videoId: null, isVideo: false };
+      expect(quote(`cite="${url}"`)).toMatchObject([p('a'), card, p('b')]);
+      expect(parseBody(`<iframe src="${url}"></iframe>`)).toMatchObject([card]);
+    });
+
+    test.each(['embed/v2/', 'player/v1/', 'embed/'])('an iframe of %s is a video', (path) => {
+      const url = `https://www.tiktok.com/${path}${ID}`;
+      expect(parseBody(`<iframe src="${url}?autoplay=1"></iframe>`)).toEqual([video(`${url}?autoplay=1`)]);
+    });
+
+    test.each([
+      'https://www.tiktok.com/embed/v2/12ab',
+      `https://www.tiktok.com/?next=/player/v1/${ID}`,
+      `https://tiktok.com.evil.example/embed/v2/${ID}`,
+    ])('an iframe of %s is not a video', (url) => {
+      expect(parseBody(`<iframe src="${url}"></iframe>`)).toMatchObject([
+        { provider: 'other', videoId: null, isVideo: false },
+      ]);
+    });
+
+    test('tweets and ordinary quotes stay what they were', () => {
+      const tweet = 'https://twitter.com/user/status/12';
+      expect(
+        parseBody(`<blockquote class="twitter-tweet"><a href="${tweet}">x</a></blockquote>`),
+      ).toMatchObject([{ provider: 'twitter', url: tweet, isVideo: false }]);
+      expect(parseBody(`<blockquote cite="${URL}">a</blockquote>b`)).toEqual([p('a'), p('b')]);
+    });
   });
   test('scripts, styles and unknown tags', () => {
     expect(parseBody('a<script>if (1<2) {x("</div>")}</script><style>b{}</style><blink>b</blink>')).toEqual([p('ab')]);

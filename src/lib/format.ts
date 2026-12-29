@@ -1,4 +1,4 @@
-import type { Timestamp } from '@/models/types';
+import type { CalendarDate, Timestamp } from '@/models/types';
 import { FORUM_UTC_OFFSET_HOURS } from '@/parsers/dates';
 
 import type { Settings, TimeZone } from './settings';
@@ -21,7 +21,7 @@ function toWallClock(timestamp: Timestamp, timeZone: TimeZone): Date {
   return new Date(timestamp + offset);
 }
 
-function formatDay(wall: Date, { strings }: DateFormat, withYear: boolean): string {
+function formatDay(wall: Date, strings: Strings, withYear: boolean): string {
   return wall.toLocaleDateString(strings.locale, {
     day: 'numeric',
     month: 'short',
@@ -48,12 +48,16 @@ export function formatShortDate(
   const wall = toWallClock(timestamp, format.timeZone);
   const sameYear =
     wall.getUTCFullYear() === toWallClock(now, format.timeZone).getUTCFullYear();
-  return formatDay(wall, format, !sameYear);
+  return formatDay(wall, format.strings, !sameYear);
 }
 
 export function formatDateTime(timestamp: Timestamp, format: DateFormat): string {
   const wall = toWallClock(timestamp, format.timeZone);
-  return `${formatDay(wall, format, true)}, ${formatClock(wall, format)}`;
+  return `${formatDay(wall, format.strings, true)}, ${formatClock(wall, format)}`;
+}
+
+export function formatCalendarDate(date: CalendarDate, strings: Strings): string {
+  return formatDay(new Date(date), strings, true);
 }
 
 export function formatRelativeTime(
@@ -84,6 +88,10 @@ export function formatListTime(
   if (format.relativeTimes) return formatRelativeTime(timestamp, format, now);
   const clock = formatClock(toWallClock(timestamp, format.timeZone), format);
   return `${formatShortDate(timestamp, format, now)}, ${clock}`;
+}
+
+export function formatFullNumber(value: number, strings: Strings): string {
+  return value.toLocaleString(strings.locale);
 }
 
 // Truncates rather than rounds, so 999 999 stays "999K" and never becomes "1000K".

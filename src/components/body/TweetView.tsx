@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, useTheme } from 'react-native-paper';
+import { useTheme } from 'react-native-paper';
 import { WebView } from 'react-native-webview';
 
-import { useEmbedWebView } from '@/hooks/useEmbedWebView';
+import { FIXED_PAGE_PROPS, useEmbedWebView } from '@/hooks/useEmbedWebView';
 import { useScreenActive } from '@/hooks/useScreenActive';
+import type { EmbedCard } from '@/lib/embedCards';
 import { PLAYER_ORIGIN } from '@/lib/embedPlayer';
 import { useStrings } from '@/lib/i18n';
 import { useSetting } from '@/lib/settings';
@@ -14,15 +15,15 @@ import {
   rememberTweetHeight,
   rememberTweetMissing,
   tweetHeight,
-  type TweetCard,
 } from '@/lib/tweetCards';
 
 import { EmbedFailure } from './EmbedFailure';
+import { EmbedLoading } from './EmbedLoading';
 
 // Between a tweet of a few lines (about 300) and one with a picture (about 500).
 export const RESERVED_TWEET_HEIGHT = 400;
 
-export function TweetView({ card, url }: { card: TweetCard; url: string }) {
+export function TweetView({ card, url }: { card: EmbedCard; url: string }) {
   const strings = useStrings();
   const theme = useTheme().dark ? 'dark' : 'light';
   const language = TWEET_LANGUAGES[useSetting('language')];
@@ -49,7 +50,7 @@ export function TweetView({ card, url }: { card: TweetCard; url: string }) {
       {active ? (
         <TweetFrame
           key={`${theme}-${language}-${reloads}`}
-          html={tweetHtml(card.tweetId, { theme, language })}
+          html={tweetHtml(card.id, { theme, language })}
           onMessage={onMessage}
           onEscape={() => setReloads(reloads + 1)}
           onFail={() => setFailed(true)}
@@ -67,7 +68,6 @@ interface TweetFrameProps {
 }
 
 function TweetFrame({ html, onMessage, onEscape, onFail }: TweetFrameProps) {
-  const strings = useStrings();
   const [loaded, setLoaded] = useState(false);
   const { webViewRef, webViewProps } = useEmbedWebView({
     onEscape,
@@ -83,6 +83,7 @@ function TweetFrame({ html, onMessage, onEscape, onFail }: TweetFrameProps) {
     <>
       <WebView
         {...webViewProps}
+        {...FIXED_PAGE_PROPS}
         ref={webViewRef}
         testID="tweet-frame"
         style={styles.frame}
@@ -90,21 +91,12 @@ function TweetFrame({ html, onMessage, onEscape, onFail }: TweetFrameProps) {
         // Not incognito, which on Android clears the cookies of the whole app.
         thirdPartyCookiesEnabled={false}
         mediaPlaybackRequiresUserAction
-        // The list scrolls, never the tweet; a page zoomed in by a pinch would scroll by itself.
-        scrollEnabled={false}
-        overScrollMode="never"
-        setBuiltInZoomControls={false}
       />
-      {loaded ? null : (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.loading]}>
-          <ActivityIndicator accessibilityLabel={strings.loading} />
-        </View>
-      )}
+      {loaded ? null : <EmbedLoading />}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   frame: { flex: 1, backgroundColor: 'transparent' },
-  loading: { alignItems: 'center', justifyContent: 'center' },
 });

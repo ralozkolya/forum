@@ -31,7 +31,7 @@ export const FULLSCREEN_SCRIPT = `document.addEventListener('fullscreenchange', 
 
 const DEFAULT_RATIO = 16 / 9;
 
-// Null means the embed has no in-place player and opens in the browser.
+// Null means the embed has no player that starts with a tap on a placeholder.
 export function embedPlayer(node: EmbedNode): EmbedPlayer | null {
   if (!node.isVideo) return null;
   switch (node.provider) {
@@ -71,10 +71,12 @@ interface PlayerFrame {
   src: string;
   // Null fills the page, for a WebView that already has the video's shape.
   aspectRatio: number | null;
+  // Runs after the frame is in the page.
+  script?: string;
 }
 
 // The frame keeps the video's shape because a height-capped card is wider than a tall video.
-export function playerHtml({ src, aspectRatio }: PlayerFrame): string {
+export function playerHtml({ src, aspectRatio, script = '' }: PlayerFrame): string {
   const width = aspectRatio ? `min(100vw, calc(100vh * ${aspectRatio}))` : '100vw';
   const height = aspectRatio ? `min(100vh, calc(100vw / ${aspectRatio}))` : '100vh';
   return `<!DOCTYPE html>
@@ -95,6 +97,7 @@ iframe {
 <iframe src="${escapeAttribute(src)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
 <script>
 ${FULLSCREEN_SCRIPT}
+${script}
 </script>
 </body>
 </html>`;

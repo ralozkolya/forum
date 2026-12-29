@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -8,8 +9,11 @@ import DrawerLayout, {
 import { Appbar, Divider, Drawer, Icon, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { memberSession } from '@/api/memberSession';
+import { signOutAndReload } from '@/lib/auth';
 import { useStrings } from '@/lib/i18n';
-import { openInBrowser } from '@/lib/navigation';
+import { openIgnoredMembers, openInBrowser } from '@/lib/navigation';
+import { useStore } from '@/lib/store';
 
 const MAX_WIDTH = 320;
 const MIN_UNCOVERED_WIDTH = 56;
@@ -28,6 +32,9 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
   const { width: windowWidth } = useWindowDimensions();
   const drawer = useRef<DrawerLayoutMethods>(null);
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const member = useStore(memberSession.store);
+  const [signingOut, setSigningOut] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -43,6 +50,22 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
   const openSettings = () => {
     drawer.current?.closeDrawer();
     router.push('/settings');
+  };
+
+  const openIgnored = () => {
+    drawer.current?.closeDrawer();
+    openIgnoredMembers();
+  };
+
+  const openSignIn = () => {
+    drawer.current?.closeDrawer();
+    router.push('/sign-in');
+  };
+
+  const signOut = () => {
+    drawer.current?.closeDrawer();
+    setSigningOut(true);
+    void signOutAndReload(queryClient).finally(() => setSigningOut(false));
   };
 
   const openRepository = () => {
@@ -73,20 +96,45 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
             },
           ]}
         >
-          <Text variant="titleLarge" accessibilityRole="header" style={styles.title}>
-            {strings.appName}
-          </Text>
+          <View style={styles.header}>
+            <Text variant="titleLarge" accessibilityRole="header">
+              {strings.appName}
+            </Text>
+            {member ? (
+              <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+                {strings.auth.signedInAs(member.name)}
+              </Text>
+            ) : null}
+          </View>
           <ScrollView style={styles.items}>
-            <Drawer.Item icon="cog" label={strings.settings.title} onPress={openSettings} />
+            {member ? (
+              <>
+                <Drawer.Item
+                  icon="account-cancel"
+                  label={strings.moderation.ignoredMembers}
+                  onPress={openIgnored}
+                />
+                <Drawer.Item
+                  icon="logout"
+                  label={strings.auth.signOut}
+                  disabled={signingOut}
+                  onPress={signOut}
+                />
+              </>
+            ) : (
+              <Drawer.Item icon="login" label={strings.auth.signIn} onPress={openSignIn} />
+            )}
           </ScrollView>
           <Divider />
-          <Drawer.Item
-            icon="github"
-            label={strings.github}
-            right={({ color }) => <Icon source="open-in-new" size={18} color={color} />}
-            style={styles.footer}
-            onPress={openRepository}
-          />
+          <View style={styles.footer}>
+            <Drawer.Item icon="cog" label={strings.settings.title} onPress={openSettings} />
+            <Drawer.Item
+              icon="github"
+              label={strings.github}
+              right={({ color }) => <Icon source="open-in-new" size={18} color={color} />}
+              onPress={openRepository}
+            />
+          </View>
         </View>
       )}
     >
@@ -109,7 +157,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: CORNER_RADIUS,
     borderBottomRightRadius: CORNER_RADIUS,
   },
-  title: { paddingHorizontal: 28, paddingVertical: 20 },
+  header: { paddingHorizontal: 28, paddingVertical: 20 },
   items: { flex: 1 },
-  footer: { marginVertical: 8 },
+  footer: { paddingVertical: 8 },
 });

@@ -2,11 +2,21 @@ import { load } from 'cheerio/slim';
 
 import type { ForumPage, ForumSummary, TopicSummary } from '@/models/types';
 
-import { POSTS_PER_PAGE, TOPICS_PER_PAGE } from './constants';
+import { TOPICS_PER_PAGE } from './constants';
 import { parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
 import { cleanText, parseCount, queryId, type Selection } from './html';
 import { parseBreadcrumbs, parseForumRow, parsePager, parseUser } from './shared';
+
+// From the links to its pages, because a member can choose how many posts a page holds.
+function parsePages(titleCell: Selection): Pick<TopicSummary, 'pageCount' | 'lastPageOffset'> {
+  const last = titleCell.find('a[href*="showtopic="][href*="st="]').last();
+  const label = /\d+/.exec(last.text());
+  return {
+    pageCount: label ? Number(label[0]) : 1,
+    lastPageOffset: queryId(last.attr('href'), 'st') ?? 0,
+  };
+}
 
 function parseTopicRow(anchor: Selection): TopicSummary | null {
   const id = queryId(anchor.attr('href'), 'showtopic');
@@ -15,7 +25,6 @@ function parseTopicRow(anchor: Selection): TopicSummary | null {
   const cells = titleCell.closest('tr').children('td');
   const statusIcon = cells.eq(0).find('img').attr('src') ?? '';
   const pinIcon = cells.eq(1).find('img').attr('src') ?? '';
-  const replyCount = parseCount(cells.eq(4).text());
   return {
     id,
     title: cleanText(anchor.text()),
@@ -28,11 +37,11 @@ function parseTopicRow(anchor: Selection): TopicSummary | null {
     movedToForumId: statusIcon.includes('f_moved') ? queryId(anchor.attr('href'), 'f') : null,
     starter: parseUser(cells.eq(3)),
     startedAt: parseSiteDate(anchor.attr('title')),
-    replyCount,
+    replyCount: parseCount(cells.eq(4).text()),
     viewCount: parseCount(cells.eq(5).text()),
     lastPostAt: parseSiteDate(cells.eq(6).text()),
     lastPoster: parseUser(cells.eq(6)),
-    pageCount: Math.ceil(((replyCount ?? 0) + 1) / POSTS_PER_PAGE),
+    ...parsePages(titleCell),
   };
 }
 

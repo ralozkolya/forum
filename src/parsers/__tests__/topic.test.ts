@@ -67,12 +67,75 @@ test('poll', () => {
   expect(page('poll').poll).toEqual({
     question: 'ხპჰგდ ისრყ ზუქგძუეზჭაჩძწ ჩლკო ეთრრხოელათირ? - თაპქნჰდხჭა კეფრ',
     options: [
-      { text: '37 რგთმსძჯძო', votes: 237, percent: 82.01 },
-      { text: '2 ლგყწაინ', votes: 52, percent: 17.99 },
+      { text: '37 რგთმსძჯძო', votes: 237, percent: 82.01, value: null },
+      { text: '2 ლგყწაინ', votes: 52, percent: 17.99, value: null },
     ],
     totalVotes: 289,
+    voteForm: null,
   });
   expect(page('maybe-poll').poll).toBeNull();
+});
+
+test('a poll is read from later pages too', () => {
+  const { pagination, poll } = page('poll', 15);
+  expect(pagination.offset).toBe(15);
+  expect(poll).toEqual(page('poll').poll);
+});
+
+test('a poll the member has not voted in is a vote form without results', () => {
+  const { poll, topic } = parseTopic(fixture('member/topic-poll.html'), 0);
+  expect(poll).toMatchObject({ question: topic.title, totalVotes: null });
+  expect(poll?.options).toHaveLength(13);
+  expect(poll?.options[5]).toEqual({ text: 'rafthrks lczrgx', votes: null, percent: null, value: 5 });
+  expect(poll?.options.map(({ value }) => value)).toEqual([...Array(13).keys()]);
+  expect(poll?.voteForm).toEqual({
+    action: 'https://forum.ge/?act=Poll&t=900000488',
+    hidden: [],
+    vote: ['submit', 'Vote!'],
+    nullVote: ['nullvote', 'View Results (Null Vote)'],
+  });
+});
+
+test('hidden fields of a vote form are kept, but not those that would decide the vote', () => {
+  const button = "<input type='submit' name='submit' value='Vote!'";
+  const html = fixture('member/topic-poll.html').replace(
+    button,
+    `<input type="hidden" name="key" value="a&amp;b"><input type="hidden" name="nullvote" value="1">${button}`,
+  );
+  expect(parseTopic(html, 0).poll?.voteForm?.hidden).toEqual([['key', 'a&b']]);
+});
+
+test('a form with an unreadable choice cannot be voted in', () => {
+  const html = fixture('member/topic-poll.html').replace(/(name="poll_vote" value=")5"/, '$1x"');
+  const { poll } = parseTopic(html, 0);
+  expect(poll?.options).toHaveLength(13);
+  expect(poll?.voteForm).toBeNull();
+});
+
+test('the pages of a member have the same posts and pager as those of a guest', () => {
+  const html = fixture('member/topic-last.html');
+  const { pagination, posts, topic } = parseTopic(html, 2865);
+  expect(posts.map((p) => p.id)).toEqual(idsIn(html, /<!--Begin Msg Number (\d+)-->/g));
+  expect(posts[0]).toMatchObject({
+    number: 2866,
+    date: Date.parse('2025-10-28T09:16:00Z'),
+    author: { id: 9000573, name: 'user573', title: 'Crazy Member', group: 'Members' },
+  });
+  expect(topic.forumId).toBe(28);
+  expect(pagination).toEqual({
+    offset: 2865,
+    perPage: 15,
+    totalItems: 2871,
+    currentPage: 192,
+    totalPages: 192,
+  });
+});
+
+test('a longer page without a pager is the only page', () => {
+  const html = fixture('topic/short.html');
+  const [top, ...posts] = html.split(/(?=<!--Begin Msg Number )/);
+  const { pagination } = parseTopic([top, ...posts, ...posts].join(''), 0);
+  expect(pagination).toMatchObject({ totalItems: 20, currentPage: 1, totalPages: 1 });
 });
 
 test('author and edit line', () => {
