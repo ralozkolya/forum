@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { processColor, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Button } from 'react-native-paper';
 
 import { useStrings } from '@/lib/i18n';
 
 interface Props {
   collapsedHeight: number;
+  // What the content lies on; the hidden part fades into it.
+  fadeColor: string;
   testID?: string;
   children: ReactNode;
 }
@@ -13,8 +15,18 @@ interface Props {
 // Content only slightly taller than the limit is shown in full instead of behind a toggle.
 const TOLERANCE = 1.3;
 const ROUNDING = 1;
+const FADE_HEIGHT = 48;
+// Keeps most of a low block, such as a signature, readable.
+const MAX_FADE_SHARE = 0.4;
 
-export function Collapsible({ collapsedHeight, testID, children }: Props) {
+// Fading to the keyword "transparent" would pass through grey, as that is transparent black.
+function fade(color: string): string {
+  const argb = Number(processColor(color) ?? 0);
+  const channels = [argb >>> 16, argb >>> 8, argb].map((value) => value & 0xff).join(', ');
+  return `linear-gradient(to bottom, rgba(${channels}, 0), rgba(${channels}, 1))`;
+}
+
+export function Collapsible({ collapsedHeight, fadeColor, testID, children }: Props) {
   const strings = useStrings();
   // null until the first measurement decides.
   const [overflows, setOverflows] = useState<boolean | null>(null);
@@ -42,6 +54,19 @@ export function Collapsible({ collapsedHeight, testID, children }: Props) {
         <View testID={testID} onLayout={onLayout}>
           {children}
         </View>
+        {overflows && !expanded ? (
+          <View
+            testID="collapsible-fade"
+            pointerEvents="none"
+            style={[
+              styles.fade,
+              {
+                height: Math.min(FADE_HEIGHT, collapsedHeight * MAX_FADE_SHARE),
+                backgroundImage: fade(fadeColor),
+              },
+            ]}
+          />
+        ) : null}
       </View>
       {overflows ? (
         <Button
@@ -59,6 +84,7 @@ export function Collapsible({ collapsedHeight, testID, children }: Props) {
 
 const styles = StyleSheet.create({
   clamped: { overflow: 'hidden' },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   toggle: { alignSelf: 'flex-start' },
   // The margin makes up for the smaller text, so the button stays 40 high and easy to tap.
   toggleLabel: { fontSize: 12, lineHeight: 16, marginVertical: 12 },

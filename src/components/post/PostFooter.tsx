@@ -36,7 +36,11 @@ export const PostFooter = memo(function PostFooter({ post }: { post: Post }) {
           <BodyStyleContext
             value={{ fontSize: SIGNATURE_FONT_SIZE, color: colors.onSurfaceVariant }}
           >
-            <Collapsible collapsedHeight={COLLAPSED_SIGNATURE_HEIGHT} testID="signature-content">
+            <Collapsible
+              collapsedHeight={COLLAPSED_SIGNATURE_HEIGHT}
+              fadeColor={colors.elevation.level1}
+              testID="signature-content"
+            >
               <PostBody blocks={signature} />
             </Collapsible>
           </BodyStyleContext>

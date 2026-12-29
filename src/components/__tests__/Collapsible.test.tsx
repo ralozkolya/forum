@@ -13,7 +13,7 @@ const report = (height: number) =>
 
 const render = () =>
   renderWithProviders(
-    <Collapsible collapsedHeight={COLLAPSED} testID="content">
+    <Collapsible collapsedHeight={COLLAPSED} fadeColor="rgb(16, 32, 48)" testID="content">
       <Text>content</Text>
     </Collapsible>,
   );
@@ -59,6 +59,18 @@ test('expands and collapses on demand without flipping back', async () => {
   await fireEvent.press(screen.getByText('Show less'));
   await report(COLLAPSED);
   expect(hasToggle()).toBe(true);
+});
+
+test('fades the hidden part into the background only while collapsed', async () => {
+  await render();
+  expect(screen.queryByTestId('collapsible-fade')).toBeNull();
+  await report(400);
+  expect(screen.getByTestId('collapsible-fade')).toHaveStyle({
+    height: 40,
+    backgroundImage: 'linear-gradient(to bottom, rgba(16, 32, 48, 0), rgba(16, 32, 48, 1))',
+  });
+  await fireEvent.press(screen.getByText('Show more'));
+  expect(screen.queryByTestId('collapsible-fade')).toBeNull();
 });
 
 test('follows content that grows or shrinks later', async () => {

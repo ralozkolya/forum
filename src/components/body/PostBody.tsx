@@ -70,7 +70,11 @@ function Quote({ node }: { node: Extract<BlockNode, { type: 'quote' }> }) {
       </Text>
       <QuoteDepthContext value={depth + 1}>
         {depth === 0 ? (
-          <Collapsible collapsedHeight={COLLAPSED_QUOTE_HEIGHT} testID="quote-content">
+          <Collapsible
+            collapsedHeight={COLLAPSED_QUOTE_HEIGHT}
+            fadeColor={colors.surfaceVariant}
+            testID="quote-content"
+          >
             {body}
           </Collapsible>
         ) : (
