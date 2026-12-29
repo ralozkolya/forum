@@ -41,11 +41,12 @@ export function profileUrl(id: number): string {
   return `${BASE}?showuser=${id}`;
 }
 
-// prune_day=100 means "all": the default age filter differs per forum.
+// No prune_day: asking a busy forum for topics of every age takes the server several seconds
+// for a member, so each forum keeps its own age filter, as on the website.
 export function forumPageUrl(id: number, query: ForumQuery = {}, step = TOPICS_PER_PAGE): string {
   const sortBy = query.sortDirection === 'asc' ? 'A-Z' : 'Z-A';
   const offset = pageOffset(query.offset ?? 0, step);
-  return `${BASE}?showforum=${id}&prune_day=100&sort_key=${query.sortKey ?? 'last_post'}&sort_by=${sortBy}&st=${offset}`;
+  return `${BASE}?showforum=${id}&sort_key=${query.sortKey ?? 'last_post'}&sort_by=${sortBy}&st=${offset}`;
 }
 
 export function ignoredMembersUrl(): string {

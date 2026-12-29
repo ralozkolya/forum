@@ -31,7 +31,7 @@ jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 const HOME = 'https://forum.ge/';
 const categoryPage = (id: number) => `${HOME}?act=SC&c=${id}`;
 const forumPage = (id: number, offset = 0) =>
-  `${HOME}?showforum=${id}&prune_day=100&sort_key=last_post&sort_by=Z-A&st=${offset}`;
+  `${HOME}?showforum=${id}&sort_key=last_post&sort_by=Z-A&st=${offset}`;
 const topicPage = (id: number, offset = 0) => `${HOME}?showtopic=${id}&st=${offset}`;
 
 const realFetch = globalThis.fetch;

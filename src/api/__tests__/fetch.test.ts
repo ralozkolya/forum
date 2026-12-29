@@ -36,7 +36,7 @@ test('fetches and parses each page type', async () => {
   expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([
     'https://forum.ge/',
     'https://forum.ge/?act=SC&c=36',
-    'https://forum.ge/?showforum=29&prune_day=100&sort_key=last_post&sort_by=Z-A&st=40',
+    'https://forum.ge/?showforum=29&sort_key=last_post&sort_by=Z-A&st=40',
     'https://forum.ge/?showtopic=900000157&st=1320',
   ]);
   expect(mockFetch.mock.calls[0][1]).toMatchObject({ redirect: 'error' });

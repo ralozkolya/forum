@@ -23,10 +23,10 @@ test('canonical urls', () => {
 
 test('request urls', () => {
   expect(forumPageUrl(29)).toBe(
-    'https://forum.ge/?showforum=29&prune_day=100&sort_key=last_post&sort_by=Z-A&st=0',
+    'https://forum.ge/?showforum=29&sort_key=last_post&sort_by=Z-A&st=0',
   );
   expect(forumPageUrl(29, { offset: 85, sortKey: 'title', sortDirection: 'asc' })).toBe(
-    'https://forum.ge/?showforum=29&prune_day=100&sort_key=title&sort_by=A-Z&st=80',
+    'https://forum.ge/?showforum=29&sort_key=title&sort_by=A-Z&st=80',
   );
   expect(topicPageUrl(5, 31)).toBe('https://forum.ge/?showtopic=5&st=30');
   expect(topicPageUrl(5, -15)).toBe('https://forum.ge/?showtopic=5&st=0');
