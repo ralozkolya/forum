@@ -32,34 +32,25 @@ jobs:
 
       - run: npm ci
 
-      # Obtainium compares the release tag with the installed versionName, and Android refuses
-      # an update whose versionCode is lower than the installed one.
-      - name: Take the version from the tag
+      # Obtainium compares the release tag with the installed app's version name.
+      - name: Check that the tag matches the version
         id: version
         env:
           REF_TYPE: ${{ github.ref_type }}
           TAG: ${{ github.ref_name }}
         run: |
+          version=$(node -p 'require("./app.json").expo.version')
           if [ "$REF_TYPE" != tag ]; then
-            version=$(node -p 'require("./app.json").expo.version')
             echo "name=$version-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
-            echo "::error::The tag has to look like v1.2.3, got $TAG"
+          node scripts/sync-version.mjs
+          if [ "$TAG" != "v$version" ] || ! git diff --quiet -- app.json; then
+            echo "::error::The tag $TAG, package.json and app.json ($version) disagree." \
+              "Bump the version with npm version."
             exit 1
           fi
-          export VERSION="${TAG#v}"
-          export VERSION_CODE=$((10#${BASH_REMATCH[1]} * 1000000
-            + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
-          node -e '
-            const fs = require("fs");
-            const config = JSON.parse(fs.readFileSync("app.json", "utf8"));
-            config.expo.version = process.env.VERSION;
-            config.expo.android.versionCode = Number(process.env.VERSION_CODE);
-            fs.writeFileSync("app.json", JSON.stringify(config, null, 2) + "\n");
-          '
-          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "name=$version" >> "$GITHUB_OUTPUT"
 
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install

@@ -44,12 +44,14 @@ A newly saved page contains personal data of real people. Scrub it before you co
 
 ## Release
 
-Pushing a tag such as `v1.2.3` runs the `Release APKs` workflow. It builds one APK per CPU architecture and a universal one, and publishes them as a GitHub release. The tag sets the app's version: `v1.2.3` becomes version name `1.2.3` and version code `1002003`.
+The version lives in `package.json`, `package-lock.json` and `app.json`. `npm version` bumps all three, derives Android's version code from the version (`1.2.3` becomes `1002003`), commits and tags:
 
 ```bash
-git tag v1.2.3
-git push origin v1.2.3
+npm version patch
+git push --follow-tags
 ```
+
+Pushing the tag runs the `Release APKs` workflow. It builds one APK per CPU architecture and a universal one, and publishes them as a GitHub release. It fails when the tag and the version in the repository disagree.
 
 Running the workflow by hand builds the same APKs and only attaches them to the run.
 

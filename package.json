@@ -1,6 +1,6 @@
 {
   "name": "forum",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -48,6 +48,7 @@
     "lint": "expo lint",
     "test": "jest",
     "scrub-fixtures": "node scripts/scrub-fixtures.mjs",
+    "version": "node scripts/sync-version.mjs && git add app.json",
     "typecheck": "tsc --noEmit"
   },
   "private": true,
