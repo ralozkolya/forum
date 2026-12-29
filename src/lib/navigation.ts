@@ -8,7 +8,7 @@ import type { ForumSummary, Post } from '@/models/types';
 import { getStrings } from './i18n';
 import { snackbarMessage } from './store';
 
-const POSTING_FORM = /^(?:https?:\/\/(?:[\w-]+\.)*forum\.ge\b)?[^:]*[?&;]act=post\b/i;
+const FOR_MEMBERS = /^(?:https?:\/\/(?:[\w-]+\.)*forum\.ge\b)?[^:]*[?&;]act=(?:post|msg)\b/i;
 const DISALLOWED_BY_ROBOTS = /[?&;](?:view=get(?:last|new)post|act=(?:print|search))\b/i;
 
 export function isAllowedUrl(url: string): boolean {
@@ -72,6 +72,20 @@ export function openCompose(link: string) {
   router.push({ pathname: '/compose', params: { link } });
 }
 
+export function openMessages() {
+  router.push('/messages');
+}
+
+/** Takes the forum's own link to the message. */
+export function openMessage(link: string) {
+  router.push({ pathname: '/messages/message', params: { link } });
+}
+
+/** Takes the forum's own link to a form for a new message or a reply. */
+export function openMessageForm(link: string) {
+  router.push({ pathname: '/messages/compose', params: { link } });
+}
+
 export function openVerification(url: string | null) {
   router.push({ pathname: '/verify', params: url ? { url } : {} });
 }
@@ -113,8 +127,9 @@ export function openLink(href: string) {
     case 'home':
       return router.dismissTo('/');
     default:
-      // Only the app's own buttons lead to the forum's posting forms.
-      if (POSTING_FORM.test(href)) return snackbarMessage.set(getStrings().linkFailed);
+      // Only the app's own buttons lead to the forum's posting forms and to private messages, which
+      // a link could even delete.
+      if (FOR_MEMBERS.test(href)) return snackbarMessage.set(getStrings().linkFailed);
       return void openInBrowser(href);
   }
 }

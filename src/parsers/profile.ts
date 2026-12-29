@@ -6,7 +6,7 @@ import { parseBody } from './body';
 import { parseBirthday, parseRegistrationDate, parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
 import { cleanText, htmlToText, parseCount, queryId, type Selection } from './html';
-import { parseAvatarUrl } from './shared';
+import { parseAvatarUrl, parseMessageLink } from './shared';
 import { absoluteUrl } from './url';
 
 const LABELS = {
@@ -28,6 +28,7 @@ const LABELS = {
   group: 'ჯგუფი',
   title: 'მომხმარებლის სტატუსი',
   avatar: 'ავატარი',
+  message: 'პირადი მიმოწერა',
 };
 
 const NO_INFORMATION = 'ინფორმაცია არ არის';
@@ -105,5 +106,6 @@ export function parseProfile(html: string): Profile {
       msn: text('msn'),
     },
     signature: parseSignature(html),
+    messageUrl: parseMessageLink(cell('message')?.html() ?? ''),
   };
 }

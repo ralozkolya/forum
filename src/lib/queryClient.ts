@@ -6,10 +6,14 @@ import { ForumError } from '@/models/types';
 export const SEARCH_KEY = 'search';
 /** Starts the keys of the forum's forms for posting. */
 export const POSTING_KEY = 'posting';
+/** Starts the keys of the member's private messages and the forms for them. */
+export const MESSAGES_KEY = 'messages';
+
+const KEYS_WHEN_ASKED: unknown[] = [SEARCH_KEY, POSTING_KEY, MESSAGES_KEY];
 
 /** Whether the query may only run because someone asked for it. */
 export const runsOnlyWhenAsked = ({ queryKey }: Pick<Query, 'queryKey'>) =>
-  queryKey[0] === SEARCH_KEY || queryKey[0] === POSTING_KEY;
+  KEYS_WHEN_ASKED.includes(queryKey[0]);
 
 // The network mode matters too: by default a request made offline is sent when the network returns.
 export const ONLY_WHEN_ASKED = {

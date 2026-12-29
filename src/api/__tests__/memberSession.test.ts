@@ -95,6 +95,43 @@ test.each(['{', 'null', '[]', '{"id":1}', '{"id":"1","name":"x"}', '{"id":1,"nam
   },
 );
 
+describe('the number of new messages', () => {
+  const homeSaying = (count: number) =>
+    memberHome().replace(/\d+(?= ახალი პირ\. გზ\.)/, String(count));
+
+  test('follows the pages, and is never stored', async () => {
+    const { session, items, see } = setup();
+    await see(homeSaying(3));
+    expect(session.newMessages.get()).toBe(3);
+    // An error page has no member bar.
+    await see(fixture('member/no-permission.html'));
+    expect(session.newMessages.get()).toBe(3);
+    await see(homeSaying(0));
+    expect(session.newMessages.get()).toBe(0);
+    await see(homeSaying(2));
+    expect([...items]).toEqual([[KEY, STORED]]);
+  });
+
+  test('ends with the session', async () => {
+    const { session, see } = setup();
+    await see(homeSaying(3));
+    await see(guestHome());
+    expect(session.newMessages.get()).toBe(0);
+    await see(homeSaying(3));
+    await session.transition(() => session.set(null));
+    expect(session.newMessages.get()).toBe(0);
+  });
+
+  test('is not taken from a page requested before signing out', async () => {
+    const { session, see } = setup();
+    await see(memberHome());
+    const late = session.observe();
+    await session.transition(() => session.set(null));
+    await late(homeSaying(3));
+    expect(session.newMessages.get()).toBe(0);
+  });
+});
+
 describe("the member's time zone", () => {
   const NOW = Date.UTC(2026, 11, 29, 13, 9, 40);
   const BERLIN = '29 Dec 2026, 14:09';

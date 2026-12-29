@@ -1,6 +1,10 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { List, RadioButton, Switch } from 'react-native-paper';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View, type AccessibilityProps } from 'react-native';
+import { Icon, List, Menu, Switch, Text, useTheme } from 'react-native-paper';
+
+import { useStrings } from '@/lib/i18n';
+
+const DROPDOWN_ICON_SIZE = 24;
 
 interface SwitchRowProps {
   title: string;
@@ -12,10 +16,10 @@ interface SwitchRowProps {
 export function SwitchRow({ title, description, value, onChange }: SwitchRowProps) {
   return (
     <ControlRow
-      role="switch"
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
       title={title}
       description={description}
-      checked={value}
       onPress={() => onChange(!value)}
     >
       <Switch value={value} />
@@ -23,50 +27,87 @@ export function SwitchRow({ title, description, value, onChange }: SwitchRowProp
   );
 }
 
-interface RadioRowProps {
+interface DropdownRowProps<T extends string> {
   title: string;
-  description: string;
-  value: string;
-  checked: boolean;
-  onSelect: () => void;
+  description?: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onSelect: (value: T) => void;
 }
 
-// RadioButton.Item has no description.
-export function RadioRow({ title, description, value, checked, onSelect }: RadioRowProps) {
+export function DropdownRow<T extends string>({
+  title,
+  description,
+  value,
+  options,
+  onSelect,
+}: DropdownRowProps<T>) {
+  const strings = useStrings();
+  const { colors } = useTheme();
+  const [visible, setVisible] = useState(false);
+  const current = options.find((option) => option.value === value)?.label;
   return (
     <ControlRow
-      role="radio"
+      accessibilityRole="combobox"
+      // Android reads the label and value instead of the texts in the row, description included.
+      accessibilityLabel={title}
+      accessibilityValue={{ text: current }}
+      accessibilityHint={description}
       title={title}
       description={description}
-      checked={checked}
-      onPress={onSelect}
+      // Paper drops a menu opened during its closing animation and leaves it "visible" but not shown.
+      // Toggling lets the row recover.
+      onPress={() => setVisible((shown) => !shown)}
     >
-      <RadioButton value={value} status={checked ? 'checked' : 'unchecked'} />
+      <Menu
+        visible={visible}
+        onDismiss={() => setVisible(false)}
+        overlayAccessibilityLabel={strings.close}
+        anchorPosition="bottom"
+        // As in OverflowMenu: edge-to-edge measurements already include the status bar.
+        statusBarHeight={0}
+        anchor={
+          <View style={styles.dropdownValue}>
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+              {current}
+            </Text>
+            <Icon source="menu-down" size={DROPDOWN_ICON_SIZE} color={colors.onSurfaceVariant} />
+          </View>
+        }
+      >
+        {options.map((option) => (
+          <Menu.Item
+            key={option.value}
+            title={option.label}
+            trailingIcon={option.value === value ? 'check' : undefined}
+            accessibilityState={{ selected: option.value === value }}
+            containerStyle={styles.dropdownOption}
+            onPress={() => {
+              setVisible(false);
+              onSelect(option.value);
+            }}
+          />
+        ))}
+      </Menu>
     </ControlRow>
   );
 }
 
-interface ControlRowProps {
-  role: 'switch' | 'radio';
+interface ControlRowProps extends AccessibilityProps {
   title: string;
   description?: string;
-  checked: boolean;
   onPress: () => void;
   children: ReactNode;
 }
 
-function ControlRow({ role, title, description, checked, onPress, children }: ControlRowProps) {
+function ControlRow({ children, ...item }: ControlRowProps) {
   return (
     <List.Item
-      title={title}
+      {...item}
       titleNumberOfLines={0}
-      description={description}
       descriptionNumberOfLines={0}
-      accessibilityRole={role}
-      accessibilityState={{ checked }}
-      onPress={onPress}
       right={() => (
-        // The row is the control; the switch or radio button only shows its state.
+        // The row is the control; what is on its right only shows its state.
         <View
           pointerEvents="none"
           importantForAccessibility="no-hide-descendants"
@@ -81,4 +122,7 @@ function ControlRow({ role, title, description, checked, onPress, children }: Co
 
 const styles = StyleSheet.create({
   control: { marginLeft: 16, justifyContent: 'center' },
+  // Makes a row without a description as tall as one with it.
+  dropdownValue: { minHeight: 36, flexDirection: 'row', alignItems: 'center' },
+  dropdownOption: { justifyContent: 'space-between' },
 });

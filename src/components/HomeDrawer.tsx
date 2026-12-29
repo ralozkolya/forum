@@ -6,13 +6,13 @@ import DrawerLayout, {
   DrawerState,
   type DrawerLayoutMethods,
 } from 'react-native-gesture-handler/ReanimatedDrawerLayout';
-import { Appbar, Divider, Drawer, Icon, Text, useTheme } from 'react-native-paper';
+import { Appbar, Badge, Divider, Drawer, Icon, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { memberSession } from '@/api/memberSession';
 import { signOutAndReload } from '@/lib/auth';
 import { useStrings } from '@/lib/i18n';
-import { openIgnoredMembers, openInBrowser, openSearch } from '@/lib/navigation';
+import { openIgnoredMembers, openInBrowser, openMessages, openSearch } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 
 const MAX_WIDTH = 320;
@@ -34,6 +34,7 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const member = useStore(memberSession.store);
+  const newMessages = useStore(memberSession.newMessages);
   const [signingOut, setSigningOut] = useState(false);
 
   useFocusEffect(
@@ -50,6 +51,11 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
   const openSettings = () => {
     drawer.current?.closeDrawer();
     router.push('/settings');
+  };
+
+  const openMessageList = () => {
+    drawer.current?.closeDrawer();
+    openMessages();
   };
 
   const openIgnored = () => {
@@ -110,6 +116,19 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
             {member ? (
               <>
                 <Drawer.Item
+                  icon="email"
+                  label={strings.messages.title}
+                  accessibilityLabel={
+                    newMessages > 0
+                      ? `${strings.messages.title}, ${strings.messages.unreadCount(newMessages)}`
+                      : strings.messages.title
+                  }
+                  right={() =>
+                    newMessages > 0 ? <Badge style={styles.badge}>{newMessages}</Badge> : null
+                  }
+                  onPress={openMessageList}
+                />
+                <Drawer.Item
                   icon="account-cancel"
                   label={strings.moderation.ignoredMembers}
                   onPress={openIgnored}
@@ -165,4 +184,5 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 28, paddingVertical: 20 },
   items: { flex: 1 },
   footer: { paddingVertical: 8 },
+  badge: { alignSelf: 'center' },
 });

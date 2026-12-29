@@ -8,8 +8,12 @@ export type Language = (typeof LANGUAGES)[number];
 export const TIME_ZONES = ['device', 'forum'] as const;
 export type TimeZone = (typeof TIME_ZONES)[number];
 
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
 export interface Settings {
   language: Language;
+  theme: Theme;
   facebookDirectPlay: boolean;
   autoExpandTweets: boolean;
   autoExpandTiktok: boolean;
@@ -23,6 +27,7 @@ export type SettingsStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem'>;
 
 export const DEFAULT_SETTINGS: Settings = {
   language: 'ka',
+  theme: 'system',
   facebookDirectPlay: true,
   autoExpandTweets: true,
   autoExpandTiktok: true,
@@ -39,12 +44,16 @@ const isLanguage = (value: unknown): value is Language =>
 const isTimeZone = (value: unknown): value is TimeZone =>
   (TIME_ZONES as readonly unknown[]).includes(value);
 
+const isTheme = (value: unknown): value is Theme =>
+  (THEMES as readonly unknown[]).includes(value);
+
 function parseStored(raw: string | null): Partial<Settings> {
   if (!raw) return {};
   const value: unknown = JSON.parse(raw);
   if (typeof value !== 'object' || value === null) return {};
   const {
     language,
+    theme,
     facebookDirectPlay,
     autoExpandTweets,
     autoExpandTiktok,
@@ -55,6 +64,7 @@ function parseStored(raw: string | null): Partial<Settings> {
   } = value as Partial<Record<keyof Settings, unknown>>;
   return {
     ...(isLanguage(language) && { language }),
+    ...(isTheme(theme) && { theme }),
     ...(typeof facebookDirectPlay === 'boolean' && { facebookDirectPlay }),
     ...(typeof autoExpandTweets === 'boolean' && { autoExpandTweets }),
     ...(typeof autoExpandTiktok === 'boolean' && { autoExpandTiktok }),

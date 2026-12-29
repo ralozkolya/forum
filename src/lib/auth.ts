@@ -4,6 +4,7 @@ import { signIn, signOut, type Credentials, type SignInResult } from '@/api/auth
 
 import { clearDrafts } from './drafts';
 import { getStrings } from './i18n';
+import { clearMessages } from './messages';
 import { openVerification } from './navigation';
 import { runsOnlyWhenAsked } from './queryClient';
 import { snackbarMessage } from './store';
@@ -13,6 +14,7 @@ import { snackbarMessage } from './store';
 const reloadAll = (client: QueryClient) => {
   // These are never repeated without being asked for. The forms are kept per member.
   client.removeQueries({ predicate: runsOnlyWhenAsked, type: 'inactive' });
+  clearMessages(client);
   void client.resetQueries({ predicate: (query) => !runsOnlyWhenAsked(query) });
 };
 

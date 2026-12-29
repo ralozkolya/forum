@@ -96,6 +96,29 @@ describe('language', () => {
   );
 });
 
+describe('theme', () => {
+  test('follows the phone by default, and a choice survives a restart', async () => {
+    const { storage } = memoryStorage();
+    const settings = createSettings(storage);
+    await settings.hydrate();
+    expect(settings.store.get().theme).toBe('system');
+    await settings.set('theme', 'dark');
+    const restarted = createSettings(storage);
+    await restarted.hydrate();
+    expect(restarted.store.get()).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
+  });
+
+  test.each(['"auto"', '"Dark"', '1', 'null', '["dark"]'])(
+    'the bad stored value %s falls back alone',
+    async (bad) => {
+      const raw = `{"theme":${bad},"facebookDirectPlay":false}`;
+      const settings = createSettings(memoryStorage({ [KEY]: raw }).storage);
+      await settings.hydrate();
+      expect(settings.store.get()).toEqual({ ...DEFAULT_SETTINGS, facebookDirectPlay: false });
+    },
+  );
+});
+
 describe('date and time', () => {
   const CHANGED = { clock24: false, relativeTimes: false, timeZone: 'forum' } as const;
 

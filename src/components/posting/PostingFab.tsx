@@ -17,23 +17,31 @@ export function usePostingLink(link: string | null): string | null {
   return isMember && link !== null && postingTarget(link) ? link : null;
 }
 
-interface Props {
-  link: string;
+interface FabProps {
   label: string;
   icon: string;
   /** The height of what else is at the bottom of the screen. */
   bottomInset: number;
+  onPress: () => void;
 }
 
-export function PostingFab({ link, label, icon, bottomInset }: Props) {
+export function WritingFab({ label, icon, bottomInset, onPress }: FabProps) {
   return (
     <View style={[styles.fab, { bottom: MARGIN + bottomInset }]}>
       <Tooltip title={label}>
-        <FAB icon={icon} accessibilityLabel={label} onPress={() => openCompose(link)} />
+        <FAB icon={icon} accessibilityLabel={label} onPress={onPress} />
       </Tooltip>
     </View>
   );
 }
+
+interface PostingFabProps extends Omit<FabProps, 'onPress'> {
+  link: string;
+}
+
+export const PostingFab = ({ link, ...fab }: PostingFabProps) => (
+  <WritingFab {...fab} onPress={() => openCompose(link)} />
+);
 
 const styles = StyleSheet.create({
   fab: { position: 'absolute', right: MARGIN },

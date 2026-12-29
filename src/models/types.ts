@@ -193,6 +193,8 @@ export interface Post {
   reportUrl: string | null;
   /** Null when the topic takes no replies. Guests get the link too, but not the form. */
   quoteUrl: string | null;
+  /** The forum's link for writing to the author. Guests get it too, but not the form. */
+  messageUrl: string | null;
   /** Whether the member ignores the author. The post is on the page all the same. */
   ignored: boolean;
 }
@@ -238,8 +240,18 @@ export interface Emoticon {
   url: string;
 }
 
+/** What a form of the forum offers for writing a text. */
+export interface EditorTools {
+  /** The BBCode tags that the form has buttons for, in capitals. */
+  tags: string[];
+  /** Only some of the forum's. */
+  emoticons: Emoticon[];
+  /** The page with all of them. */
+  emoticonsUrl: string | null;
+}
+
 /** The forum's form for a reply or a new topic. */
-export interface PostingForm {
+export interface PostingForm extends EditorTools {
   action: string;
   /** What the form sends besides the member's text and the button. */
   fields: FormField[];
@@ -254,12 +266,50 @@ export interface PostingForm {
   /** Only in the form for a new topic. */
   title: PostingField | null;
   description: PostingField | null;
-  /** The BBCode tags that the form has buttons for, in capitals. */
-  tags: string[];
-  /** Only some of the forum's. */
-  emoticons: Emoticon[];
-  /** The page with all of them. */
-  emoticonsUrl: string | null;
+}
+
+/** As the forum's addresses name them. */
+export type MessageFolder = 'in' | 'sent';
+
+export interface MessageSummary {
+  id: number;
+  subject: string;
+  /** Who sent it or, for a sent one, who got it. */
+  member: UserRef;
+  date: Timestamp | null;
+  unread: boolean;
+  /** The forum's own link to the message. */
+  url: string;
+}
+
+export interface MessageList {
+  messages: MessageSummary[];
+  pagination: Pagination;
+}
+
+export interface PrivateMessage {
+  id: number;
+  subject: string;
+  date: Timestamp | null;
+  author: Pick<PostAuthor, 'id' | 'name' | 'group' | 'avatarUrl'>;
+  body: BlockNode[];
+  signature: BlockNode[] | null;
+  /** The forum's own links. Following the second one deletes the message without asking. */
+  replyUrl: string | null;
+  deleteUrl: string | null;
+}
+
+/** The forum's form for a private message. */
+export interface MessageForm extends EditorTools {
+  action: string;
+  /** What the form sends besides the member's texts and the button. */
+  fields: FormField[];
+  submit: FormField;
+  recipient: PostingField;
+  subject: PostingField;
+  message: PostingField;
+  /** The box for a copy among the sent messages, which the forum leaves empty. */
+  keepCopy: FormField | null;
 }
 
 export interface VoteForm {
@@ -412,6 +462,8 @@ export interface Profile {
   information: ProfileInformation;
   contact: ProfileContact;
   signature: BlockNode[] | null;
+  /** The forum's link for writing to the member. Guests get it too, but not the form. */
+  messageUrl: string | null;
 }
 
 export type ForumErrorKind =

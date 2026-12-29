@@ -5,10 +5,18 @@ import { Text, useTheme } from 'react-native-paper';
 import { memberSession } from '@/api/memberSession';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { IgnoringContext } from '@/hooks/useIgnoring';
+import { useMessageLink } from '@/hooks/useMessageLink';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { useStrings } from '@/lib/i18n';
 import { memberCaption } from '@/lib/memberCaption';
-import { openCompose, openInBrowser, openProfile, openReport, shareUrl } from '@/lib/navigation';
+import {
+  openCompose,
+  openInBrowser,
+  openMessageForm,
+  openProfile,
+  openReport,
+  shareUrl,
+} from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 import type { Post } from '@/models/types';
 
@@ -22,7 +30,7 @@ const AVATAR_SIZE = 40;
 
 const DATE_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 16 };
 
-function PostDate({ date }: { date: number }) {
+export function PostDate({ date }: { date: number }) {
   const format = useDateFormat();
   const { colors } = useTheme();
   const [absolute, setAbsolute] = useState(false);
@@ -54,6 +62,7 @@ function PostMenu({ post, url }: { post: Post; url: string }) {
   const { ignored, ignoreUrl, number, reportUrl } = post;
   const quoteLink = usePostingLink(post.quoteUrl);
   const { id, name } = post.author;
+  const messageLink = useMessageLink(post.messageUrl, post.author);
   const isOwn = member !== null && (member.id === null ? name === member.name : id === member.id);
 
   const setIgnored = (next: boolean) => {
@@ -75,6 +84,13 @@ function PostMenu({ post, url }: { post: Post; url: string }) {
       title: strings.profile.title,
       icon: 'account',
       onPress: () => openProfile(id, name),
+    });
+  }
+  if (messageLink) {
+    actions.push({
+      title: strings.messages.sendMessage,
+      icon: 'email',
+      onPress: () => openMessageForm(messageLink),
     });
   }
   if (member && ignoring && id && ignoreUrl && !isOwn) {

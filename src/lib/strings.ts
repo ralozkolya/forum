@@ -70,7 +70,14 @@ export const en = {
 
   settings: {
     title: 'Settings',
+    general: 'General',
     language: 'Language',
+    theme: {
+      title: 'Theme',
+      system: 'System',
+      light: 'Light',
+      dark: 'Dark',
+    },
     dateTime: 'Date and time',
     clock24: {
       title: '24-hour clock',
@@ -83,9 +90,9 @@ export const en = {
     },
     timeZone: {
       title: 'Time zone',
-      device: "Phone's time zone",
-      deviceDescription: 'Times are converted to the time zone set on this phone.',
-      forum: 'Forum time',
+      device: 'Device',
+      deviceDescription: 'Times are converted to the time zone set on this device.',
+      forum: 'Forum',
       forumDescription:
         'Times are shown as on the forum: in the time zone of your forum profile when you are signed in, otherwise in Tbilisi time (UTC+4).',
     },
@@ -274,6 +281,34 @@ export const en = {
     example: (address: string) => `For example: ${address}`,
     preview: 'Preview',
     previewFailed: 'The preview could not be loaded.',
+  },
+
+  messages: {
+    title: 'Private messages',
+    inbox: 'Inbox',
+    sent: 'Sent',
+    empty: 'No messages here.',
+    unread: 'Unread',
+    unreadCount: (count: number) => `${count} unread`,
+    from: (name: string) => `From: ${name}`,
+    to: (name: string) => `To: ${name}`,
+    newMessage: 'New message',
+    sendMessage: 'Send a message',
+    recipient: 'Recipient',
+    recipientHint: "The member's exact name.",
+    subject: 'Subject',
+    text: 'Message text',
+    recipientNeeded: 'Enter the recipient.',
+    subjectNeeded: 'Enter a subject.',
+    sentNotice: 'The message was sent.',
+    failed: 'The message could not be sent. Your text is kept. Try again.',
+    unsure:
+      'The forum did not confirm the message. Check your sent messages before you send it again.',
+    formFailed: 'The message form could not be loaded.',
+    delete: 'Delete',
+    deleteTitle: 'Delete this message?',
+    deleted: 'The message was deleted.',
+    deleteFailed: 'The message could not be deleted. Try again.',
   },
 
   profile: {

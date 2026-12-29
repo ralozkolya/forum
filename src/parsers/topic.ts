@@ -16,7 +16,13 @@ import { POSTS_PER_PAGE } from './constants';
 import { parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
 import { cleanText, decodeEntities, htmlToText, parseCount, queryId, type Dom } from './html';
-import { parseAvatarUrl, parseBreadcrumbs, parsePager, parsePostingLink } from './shared';
+import {
+  parseAvatarUrl,
+  parseBreadcrumbs,
+  parseMessageLink,
+  parsePager,
+  parsePostingLink,
+} from './shared';
 
 const CHOICE = 'input[type="radio"][name="poll_vote"]';
 
@@ -138,6 +144,7 @@ function parsePost(
     reportUrl: parseActionUrl(footer, 'report'),
     // A closed topic has these links too, but they only lead to a refusal.
     quoteUrl: canReply ? parsePostingLink(footer, 'quote') : null,
+    messageUrl: parseMessageLink(header),
     ignored: author.id !== null && ignoredIds.has(author.id),
   };
 }

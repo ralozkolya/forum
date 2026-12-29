@@ -16,8 +16,9 @@ import {
 } from '@/parsers/posting';
 
 import { emoticonsPage, postingTarget, type PostingTarget } from './actionUrl';
-import { encodeForm, forumAddress, unfinished, type Unfinished } from './auth';
+import { forumAddress, unfinished, type Unfinished } from './auth';
 import { fetchPage, sendForm, type PageAnswer } from './client';
+import { pressedForm } from './formBody';
 import { memberSession } from './memberSession';
 import { homeUrl, parseForumLink } from './urls';
 
@@ -100,27 +101,18 @@ export async function fetchEmoticons(
   return emoticons;
 }
 
-// Half of a character pair, which a length limit can leave behind, cannot be encoded.
-const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
-
-// Browsers send line breaks this way.
-const cleanInput = (text: string) =>
-  text.replace(/\r?\n/g, '\r\n').replace(LONE_SURROGATE, '\ufffd');
-
 function postingBody(form: PostingForm, draft: Draft, button: Button): string | null {
   const pressed = form[button];
   if (!pressed) return null;
   const input = (field: PostingField | null, text: string | null): FormField[] =>
-    field ? [[field.name, cleanInput(text ?? field.value)]] : [];
+    field ? [[field.name, text ?? field.value]] : [];
   const written = [
     ...input(form.title, draft.title.trim()),
     ...input(form.description, draft.description.trim()),
     ...input(form.message, draft.text),
     ...input(form.quote, draft.quote),
   ];
-  // The button decides whether the forum posts the text or only shows it, so there is exactly one.
-  const taken = new Set(['submit', 'preview', ...written.map(([name]) => name)]);
-  return encodeForm([...form.fields.filter(([name]) => !taken.has(name)), ...written, pressed]);
+  return pressedForm(form.fields, written, pressed);
 }
 
 export function draftProblem(form: PostingForm, draft: Draft): 'empty' | 'titleNeeded' | null {

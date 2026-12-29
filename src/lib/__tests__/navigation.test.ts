@@ -59,6 +59,21 @@ test('the same address on another site is a link like any other', async () => {
   expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1);
 });
 
+// Following one of them could delete a message.
+test.each([
+  'https://forum.ge/?act=Msg&amp;CODE=01',
+  'https://forum.ge/?act=Msg&CODE=04&MID=7',
+  'https://forum.ge/?CODE=05&amp;act=Msg&amp;MSID=5&amp;VID=in',
+  'https://www.forum.ge/index.php?s=0123456789abcdef0123456789abcdef&act=msg&CODE=03&VID=in&MSID=5',
+])('a messenger link in a post opens nothing: %s', async (href) => {
+  jest.clearAllMocks();
+  snackbarMessage.set(null);
+  await openLink(href);
+  expect(router.push).not.toHaveBeenCalled();
+  expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+  expect(snackbarMessage.get()).not.toBeNull();
+});
+
 // Only the search screens may ask the forum to search.
 test.each([
   'https://forum.ge/?act=Search',

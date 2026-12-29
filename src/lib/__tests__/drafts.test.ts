@@ -1,12 +1,18 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import { postingTarget, type PostingTarget } from '@/api/actionUrl';
+import {
+  messageTarget,
+  postingTarget,
+  type MessageTarget,
+  type PostingTarget,
+} from '@/api/actionUrl';
 import { memberSession } from '@/api/memberSession';
 import { installForumAccount, MEMBER } from '@/lib/testing/forumAccount';
+import { NEW_LINK, REPLY_MESSAGE_LINK, TO_AUTHOR_LINK } from '@/lib/testing/messagesSite';
 import { NEW_TOPIC_LINK, QUOTE_LINK, REPLY_LINK } from '@/lib/testing/postingSite';
 
 import { signOutAndReload } from '../auth';
-import { draftKey, getDraft, keepDraft } from '../drafts';
+import { draftKey, getDraft, keepDraft, messageDraftKey } from '../drafts';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
@@ -18,6 +24,13 @@ afterEach(() => {
 test('every member has a text of their own for every topic, quote and forum', () => {
   const targets = [REPLY_LINK, QUOTE_LINK, NEW_TOPIC_LINK].map(postingTarget) as PostingTarget[];
   const keys = [1, 2].flatMap((member) => targets.map((target) => draftKey(member, target)));
+  expect(new Set(keys).size).toBe(6);
+});
+
+test('and for every message', () => {
+  const links = [NEW_LINK, TO_AUTHOR_LINK, REPLY_MESSAGE_LINK];
+  const targets = links.map(messageTarget) as MessageTarget[];
+  const keys = [1, 2].flatMap((member) => targets.map((target) => messageDraftKey(member, target)));
   expect(new Set(keys).size).toBe(6);
 });
 

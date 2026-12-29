@@ -31,6 +31,7 @@ const FIRST_HEADING = /class=["']maintitle["']/;
 
 const LOGIN_FORM_LINK = { act: 'Login', CODE: '00' };
 const LOGOUT_LINK = { act: 'Login', CODE: '03' };
+const INBOX_LINK = { act: 'Msg', CODE: '01' };
 
 function linksTo(href: string | undefined, query: Record<string, string>): boolean {
   return Object.entries(query).every(([key, value]) =>
@@ -41,18 +42,28 @@ function linksTo(href: string | undefined, query: Record<string, string>): boole
 const profileId = (href: string | undefined) =>
   queryId(href, 'showuser') ?? (linksTo(href, { act: 'Profile' }) ? queryId(href, 'MID') : null);
 
-/** Whose session a page was served to, or null for a page that does not say (error pages). */
-export function parseSessionMarker(html: string): SessionMarker | null {
+function userBarLinks(html: string) {
   const start = html.search(USER_BAR);
-  if (start < 0) return null;
+  if (start < 0) return [];
   // Member-written text further down could contain the same links.
   const bar = html.slice(start, start + MAX_USER_BAR_LENGTH);
   const end = bar.search(AFTER_USER_BAR);
   const $ = load(end < 0 ? bar : bar.slice(0, end), null, false);
-  const links = $('#userlinks a[href]')
+  return $('#userlinks a[href]')
     .toArray()
     .map((element) => ({ href: $(element).attr('href') ?? '', text: cleanText($(element).text()) }));
+}
 
+/** How many new messages the page says there are, or null when it does not say. */
+export function parseNewMessageCount(html: string): number | null {
+  const link = userBarLinks(html).find(({ href }) => linksTo(href, INBOX_LINK));
+  const count = /^\d+/.exec(link?.text ?? '');
+  return count && Number(count[0]);
+}
+
+/** Whose session a page was served to, or null for a page that does not say (error pages). */
+export function parseSessionMarker(html: string): SessionMarker | null {
+  const links = userBarLinks(html);
   const logout = links.find(({ href }) => linksTo(href, LOGOUT_LINK));
   if (!logout) return links.some(({ href }) => linksTo(href, LOGIN_FORM_LINK)) ? { kind: 'guest' } : null;
   const profile = links.find(({ href, text }) => text && profileId(href) !== null);

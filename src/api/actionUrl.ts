@@ -1,3 +1,4 @@
+import type { MessageFolder } from '@/models/types';
 import { queryId } from '@/parsers/html';
 
 import { forumAddress } from './auth';
@@ -34,6 +35,40 @@ export function firstUnreadPage(link: string, topicId: number): string | null {
   const url = forumAddress(link);
   const expected = new RegExp(`^(?:f=\\d*&)?showtopic=${topicId}&view=getnewpost$`);
   return url && expected.test(queryPairs(url).join('&')) ? url : null;
+}
+
+/** Where one of the messenger's links leads. */
+export type MessageTarget = { url: string } & (
+  | { kind: 'new' }
+  | { kind: 'to'; memberId: number }
+  | { kind: 'reply'; memberId: number; messageId: number }
+  | { kind: 'read' | 'delete'; messageId: number; folder: MessageFolder }
+);
+
+/**
+ * Null for anything but the forum's own link to a message, to a form for one, or for deleting one.
+ * Following the last kind deletes without asking.
+ */
+export function messageTarget(link: string): MessageTarget | null {
+  const url = forumAddress(link);
+  if (!url) return null;
+  // The forum itself does not keep to one order.
+  const query = queryPairs(url).sort().join('&');
+  const id = (name: string) => queryId(`?${query}`, name) ?? 0;
+  if (/^CODE=0?4&act=Msg$/.test(query)) return { url, kind: 'new' };
+  if (/^CODE=0?4&MID=\d+&act=Msg$/.test(query)) return { url, kind: 'to', memberId: id('MID') };
+  if (/^CODE=0?4&MID=\d+&MSID=\d+&act=Msg$/.test(query)) {
+    return { url, kind: 'reply', memberId: id('MID'), messageId: id('MSID') };
+  }
+  const existing = /^CODE=0?([35])&MSID=\d+&VID=(in|sent)&act=Msg$/.exec(query);
+  return (
+    existing && {
+      url,
+      kind: existing[1] === '3' ? 'read' : 'delete',
+      messageId: id('MSID'),
+      folder: existing[2] as MessageFolder,
+    }
+  );
 }
 
 /** What one of the forum's posting forms is for. */

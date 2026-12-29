@@ -1,16 +1,24 @@
 import { load } from 'cheerio/slim';
 
-import type { BlockNode, Emoticon, FormField, PostingField, PostingForm } from '@/models/types';
+import type {
+  BlockNode,
+  EditorTools,
+  Emoticon,
+  FormField,
+  PostingField,
+  PostingForm,
+} from '@/models/types';
 
 import { parsePostBody } from './body';
-import { cleanText, decodeEntities, parseCount, type Selection } from './html';
+import { cleanText, decodeEntities, parseCount, type Dom, type Selection } from './html';
 import { secureUrl } from './url';
 
 // What the "Show All" link below the form's emoticons runs.
 const SHOW_ALL_EMOTICONS = /function emo_pop\(\)\s*\{\s*window\.open\('([^']+)'/;
 const BUTTONS = ['submit', 'preview'];
 
-function fieldOf(input: Selection): PostingField | null {
+/** One of the form's fields for the member's text. */
+export function fieldOf(input: Selection): PostingField | null {
   const name = input.attr('name');
   if (!name) return null;
   return {
@@ -21,51 +29,61 @@ function fieldOf(input: Selection): PostingField | null {
   };
 }
 
+/** What pressing the button adds to the form. */
+export function buttonOf(form: Selection, name: string): FormField | null {
+  const input = form.find(`input[type="submit"][name="${name}"]`).first();
+  return input.length > 0 ? [name, input.attr('value') ?? ''] : null;
+}
+
+/** What the form sends without the member doing anything, except for texts and buttons. */
+export const defaultsOf = ($: Dom, form: Selection): FormField[] =>
+  form
+    .find('input[type="hidden"][name], input:is([type="checkbox" i], [type="radio"])[checked][name]')
+    .toArray()
+    // A browser sends "on" for a box without a value.
+    .map((input): FormField => [$(input).attr('name') ?? '', $(input).attr('value') ?? 'on'])
+    .filter(([name]) => !BUTTONS.includes(name));
+
+export const editorToolsOf = ($: Dom, form: Selection, html: string): EditorTools => ({
+  tags: form
+    .find('input[type="button"]')
+    .toArray()
+    .map((input) => /^(?:simpletag\("(\w+)"\)|tag_(\w+)\(\))/.exec($(input).attr('onclick') ?? ''))
+    .map((match) => (match?.[1] ?? match?.[2] ?? '').toUpperCase())
+    .filter(Boolean),
+  emoticons: form
+    .find('a[href^="javascript:emoticon("]')
+    .toArray()
+    .map((link) => ({
+      code: /emoticon\('(.*)'\)/.exec($(link).attr('href') ?? '')?.[1] ?? '',
+      url: secureUrl($(link).find('img').attr('src')) ?? '',
+    }))
+    .filter(({ code, url }) => code && url),
+  emoticonsUrl: SHOW_ALL_EMOTICONS.exec(html)?.[1] ?? null,
+});
+
 /** Null for a page without the form. */
 export function parsePostingForm(html: string): PostingForm | null {
   const $ = load(html);
   const form = $('form[name="REPLIER"][method="post" i]').first();
   const field = (selector: string) => fieldOf(form.find(selector).first());
-  const button = (name: string): FormField | null => {
-    const input = form.find(`input[type="submit"][name="${name}"]`).first();
-    return input.length > 0 ? [name, input.attr('value') ?? ''] : null;
-  };
   const action = form.attr('action');
   const message = field('textarea[name="Post"]');
-  const submit = button('submit');
+  const submit = buttonOf(form, 'submit');
   // Topics have a short form of the same name below the posts, without the code buttons.
   const isWhole = form.find('input[name="bbmode"]').length > 0;
   if (!action || !message || !submit || !isWhole) return null;
   return {
     action,
-    fields: form
-      .find('input[type="hidden"][name], input:is([type="checkbox" i], [type="radio"])[checked][name]')
-      .toArray()
-      // A browser sends "on" for a box without a value.
-      .map((input): FormField => [$(input).attr('name') ?? '', $(input).attr('value') ?? 'on'])
-      .filter(([name]) => !BUTTONS.includes(name)),
+    fields: defaultsOf($, form),
     submit,
-    preview: button('preview'),
+    preview: buttonOf(form, 'preview'),
     subject: cleanText($('#navstrip a').last().text()),
     message,
     quote: field('textarea[name="QPost"]'),
     title: field('input[name="TopicTitle"]'),
     description: field('input[name="TopicDesc"]'),
-    tags: form
-      .find('input[type="button"]')
-      .toArray()
-      .map((input) => /^(?:simpletag\("(\w+)"\)|tag_(\w+)\(\))/.exec($(input).attr('onclick') ?? ''))
-      .map((match) => (match?.[1] ?? match?.[2] ?? '').toUpperCase())
-      .filter(Boolean),
-    emoticons: form
-      .find('a[href^="javascript:emoticon("]')
-      .toArray()
-      .map((link) => ({
-        code: /emoticon\('(.*)'\)/.exec($(link).attr('href') ?? '')?.[1] ?? '',
-        url: secureUrl($(link).find('img').attr('src')) ?? '',
-      }))
-      .filter(({ code, url }) => code && url),
-    emoticonsUrl: SHOW_ALL_EMOTICONS.exec(html)?.[1] ?? null,
+    ...editorToolsOf($, form, html),
   };
 }
 

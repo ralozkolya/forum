@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createStore } from '@/lib/store';
 import type { Member } from '@/models/types';
 import { setShownUtcOffset } from '@/parsers/dates';
-import { parseSessionMarker } from '@/parsers/member';
+import { parseNewMessageCount, parseSessionMarker } from '@/parsers/member';
 
 import type { SessionStorage } from './session';
 
@@ -37,6 +37,8 @@ function merge(seen: Member | null, current: Member | null): Member | null {
 /** Who the forum's cookies belong to, as far as its pages have told. Never holds a credential. */
 export function createMemberSession(storage: SessionStorage) {
   const store = createStore<Member | null>(null);
+  // By the forum's own count. Never stored.
+  const newMessages = createStore(0);
   const endListeners = new Set<() => void>();
   let changed = false;
   let hydration: Promise<void> | null = null;
@@ -56,6 +58,7 @@ export function createMemberSession(storage: SessionStorage) {
 
   const set = async (member: Member | null): Promise<void> => {
     changed = true;
+    if (member?.id !== store.get()?.id) newMessages.set(0);
     store.set(member);
     const saved = member
       ? storage.setItem(
@@ -68,6 +71,7 @@ export function createMemberSession(storage: SessionStorage) {
 
   return {
     store,
+    newMessages,
     hydrate,
     set,
     /** Call before requesting a page, and the returned function with the page. */
@@ -82,9 +86,13 @@ export function createMemberSession(storage: SessionStorage) {
           if (transitions > 0 || startedIn !== epoch) return;
           const current = store.get();
           const next = marker.kind === 'member' ? merge(marker.member, current) : null;
-          if (isSame(next, current)) return;
-          void set(next);
-          if (!next) endListeners.forEach((listener) => listener());
+          if (!isSame(next, current)) void set(next);
+          if (next) {
+            const count = parseNewMessageCount(html);
+            if (count !== null) newMessages.set(count);
+          } else if (current) {
+            endListeners.forEach((listener) => listener());
+          }
         });
       };
     },

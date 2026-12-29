@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -12,6 +13,7 @@ import { ImageViewerHost } from '@/components/ImageViewerHost';
 import { SnackbarHost } from '@/components/SnackbarHost';
 import { useSessionEndedNotice } from '@/hooks/useSessionEndedNotice';
 import { useSettingsReady } from '@/hooks/useSettingsReady';
+import { useThemeSetting } from '@/hooks/useThemeSetting';
 import { queryClient } from '@/lib/queryClient';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -33,7 +35,14 @@ export default function RootLayout() {
     },
   };
 
+  const { background } = paperTheme.colors;
+  useEffect(() => {
+    // The window keeps the background of the theme it was created in.
+    void SystemUI.setBackgroundColorAsync(background).catch(() => {});
+  }, [background]);
+
   useSessionEndedNotice();
+  useThemeSetting();
   const ready = useSettingsReady();
   useEffect(() => {
     if (ready) SplashScreen.hide();

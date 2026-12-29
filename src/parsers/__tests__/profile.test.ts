@@ -33,6 +33,7 @@ test('a moderator with a website, a handle and a signature', () => {
         children: [{ type: 'text', text: '"ოლშწდ შთწჰჭჯტ ლფკმგნ ეჭჯშ, ზრბ ხჩტაჰ დღიყ ბტგუჰინ იჯგძს!"' }],
       },
     ],
+    messageUrl: expect.stringMatching(/act=Msg&CODE=4&MID=9000548$/),
   });
 });
 
@@ -79,6 +80,7 @@ test('a member who never posted has no value where the page has none', () => {
     },
     contact: { skype: null, icq: null, yahoo: null, msn: null },
     signature: null,
+    messageUrl: expect.stringMatching(/act=Msg&CODE=4&MID=9000550$/),
   });
 });
 

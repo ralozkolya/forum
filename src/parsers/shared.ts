@@ -119,6 +119,14 @@ export function parsePager(html: string): Pager | null {
   };
 }
 
+/** The first link to a form for a private message to a member. */
+export function parseMessageLink(html: string): string | null {
+  const link = /<a href=(['"])([^'"]*[?&;]act=Msg&(?:amp;)?CODE=0?4&(?:amp;)?MID=\d+)\1/.exec(
+    html,
+  );
+  return link && decodeEntities(link[2]);
+}
+
 const POSTING_CODES = { newTopic: '00', reply: '02', quote: '06' };
 
 /** The first link to one of the forum's posting forms. */

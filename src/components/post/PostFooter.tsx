@@ -15,7 +15,11 @@ import { cardStyles } from './cardStyles';
 const COLLAPSED_SIGNATURE_HEIGHT = 54;
 export const SIGNATURE_FONT_SIZE = 12;
 
-export const PostFooter = memo(function PostFooter({ post }: { post: Post }) {
+interface Props {
+  post: Pick<Post, 'edited' | 'signature'>;
+}
+
+export const PostFooter = memo(function PostFooter({ post }: Props) {
   const strings = useStrings();
   const format = useDateFormat();
   const { colors } = useTheme();

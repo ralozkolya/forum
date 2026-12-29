@@ -1,16 +1,17 @@
 import { Stack } from 'expo-router';
 import { ScrollView } from 'react-native';
-import { List, RadioButton } from 'react-native-paper';
+import { List } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { RadioRow, SwitchRow } from '@/components/ControlRow';
+import { DropdownRow, SwitchRow } from '@/components/ControlRow';
 import { LANGUAGE_NAMES, useStrings } from '@/lib/i18n';
-import { LANGUAGES, settings, TIME_ZONES, useSetting } from '@/lib/settings';
+import { LANGUAGES, settings, THEMES, TIME_ZONES, useSetting } from '@/lib/settings';
 
 export default function SettingsScreen() {
   const strings = useStrings();
   const insets = useSafeAreaInsets();
   const language = useSetting('language');
+  const theme = useSetting('theme');
   const facebookDirectPlay = useSetting('facebookDirectPlay');
   const autoExpandTweets = useSetting('autoExpandTweets');
   const autoExpandTiktok = useSetting('autoExpandTiktok');
@@ -22,16 +23,19 @@ export default function SettingsScreen() {
     <>
       <Stack.Screen options={{ title: strings.settings.title }} />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }}>
-        <List.Section title={strings.settings.language}>
-          {LANGUAGES.map((option) => (
-            <RadioButton.Item
-              key={option}
-              value={option}
-              label={LANGUAGE_NAMES[option]}
-              status={language === option ? 'checked' : 'unchecked'}
-              onPress={() => void settings.set('language', option)}
-            />
-          ))}
+        <List.Section title={strings.settings.general}>
+          <DropdownRow
+            title={strings.settings.language}
+            value={language}
+            options={LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))}
+            onSelect={(value) => void settings.set('language', value)}
+          />
+          <DropdownRow
+            title={strings.settings.theme.title}
+            value={theme}
+            options={THEMES.map((value) => ({ value, label: strings.settings.theme[value] }))}
+            onSelect={(value) => void settings.set('theme', value)}
+          />
         </List.Section>
         <List.Section title={strings.settings.dateTime}>
           <SwitchRow
@@ -46,17 +50,16 @@ export default function SettingsScreen() {
             value={relativeTimes}
             onChange={(value) => void settings.set('relativeTimes', value)}
           />
-          <List.Subheader>{strings.settings.timeZone.title}</List.Subheader>
-          {TIME_ZONES.map((option) => (
-            <RadioRow
-              key={option}
-              title={strings.settings.timeZone[option]}
-              description={strings.settings.timeZone[`${option}Description`]}
-              value={option}
-              checked={timeZone === option}
-              onSelect={() => void settings.set('timeZone', option)}
-            />
-          ))}
+          <DropdownRow
+            title={strings.settings.timeZone.title}
+            description={strings.settings.timeZone[`${timeZone}Description`]}
+            value={timeZone}
+            options={TIME_ZONES.map((value) => ({
+              value,
+              label: strings.settings.timeZone[value],
+            }))}
+            onSelect={(value) => void settings.set('timeZone', value)}
+          />
         </List.Section>
         <List.Section title={strings.settings.polls}>
           <SwitchRow

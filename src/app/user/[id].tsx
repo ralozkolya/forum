@@ -7,9 +7,10 @@ import { OverflowMenu } from '@/components/OverflowMenu';
 import { ProfileDetails } from '@/components/ProfileDetails';
 import { ErrorState, InlineError, LoadingState } from '@/components/states';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
+import { useMessageLink } from '@/hooks/useMessageLink';
 import { useProfile } from '@/hooks/useProfile';
 import { useStrings } from '@/lib/i18n';
-import { openInBrowser, shareUrl } from '@/lib/navigation';
+import { openInBrowser, openMessageForm, shareUrl } from '@/lib/navigation';
 
 export default function ProfileScreen() {
   const strings = useStrings();
@@ -22,6 +23,7 @@ export default function ProfileScreen() {
 
   const title = data?.name ?? params.name ?? strings.profile.title;
   const url = profileUrl(id);
+  const messageLink = useMessageLink(data?.messageUrl ?? null, { id, name: title });
 
   return (
     <>
@@ -31,6 +33,15 @@ export default function ProfileScreen() {
           headerRight: () => (
             <OverflowMenu
               actions={[
+                ...(messageLink
+                  ? [
+                      {
+                        title: strings.messages.sendMessage,
+                        icon: 'email',
+                        onPress: () => openMessageForm(messageLink),
+                      },
+                    ]
+                  : []),
                 {
                   title: strings.openInBrowser,
                   icon: 'open-in-new',

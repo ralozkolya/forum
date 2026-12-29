@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { BackHandler } from 'react-native';
@@ -16,6 +16,7 @@ import { DEFAULT_SETTINGS, settings } from '@/lib/settings';
 import { en } from '@/lib/strings';
 import { ka } from '@/lib/stringsKa';
 import { buildForum, buildPost, buildTopic } from '@/lib/testing/builders';
+import { chooseInDropdown, menuItem, menuItems, pressMenuButton } from '@/lib/testing/menu';
 import { setScreenFocused } from '@/lib/testing/mockRouter';
 import { renderWithProviders } from '@/lib/testing/render';
 
@@ -27,6 +28,19 @@ jest.mock('react-native-webview', () => jest.requireActual('@/lib/testing/mockWe
 const animatedStyle = getAnimatedStyle as (component: unknown) => unknown;
 const TITLE = 'Play Facebook videos with one tap';
 const storedSettings = async () => JSON.parse((await AsyncStorage.getItem('settings'))!);
+
+const dropdown = (name: string) => screen.getByRole('combobox', { name });
+const shownIn = (row: string, text: string) =>
+  within(dropdown(row)).getByText(text, { includeHiddenElements: true });
+const expectMenuClosed = () => waitFor(() => expect(menuItems()).toHaveLength(0));
+
+function expectOptions(expected: [label: string, selected: boolean][]) {
+  const shown = menuItems().map((item) => [
+    within(item).getByTestId('menu-item-title', { includeHiddenElements: true }).props.children,
+    item.props.accessibilityState.selected,
+  ]);
+  expect(shown).toEqual(expected);
+}
 
 describe('Settings', () => {
   beforeEach(() => settings.set('facebookDirectPlay', true));
@@ -81,26 +95,88 @@ describe('Settings', () => {
     expect(await storedSettings()).toMatchObject({ pollResultsBeforeVoting: true });
   });
 
+  test('General comes first and holds the language and the theme', async () => {
+    await renderWithProviders(<SettingsScreen />);
+    const texts = screen.getAllByText(/^(General|Language|Theme|Date and time|Polls|Privacy)$/);
+    expect(texts.map((text) => text.props.children)).toEqual([
+      'General',
+      'Language',
+      'Theme',
+      'Date and time',
+      'Polls',
+      'Privacy',
+    ]);
+    const rows = screen.getAllByRole('combobox').map((row) => row.props.accessibilityLabel);
+    expect(rows).toEqual(['Language', 'Theme', 'Time zone']);
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
   test('choosing a language changes the open page at once and stores the choice', async () => {
     await renderWithProviders(<SettingsScreen />);
-    const georgian = () => screen.getByRole('radio', { name: 'ქართული' });
-    const english = () => screen.getByRole('radio', { name: 'English' });
-    expect(screen.getByText('Language')).toBeOnTheScreen();
-    expect(english()).toBeChecked();
-    expect(georgian()).not.toBeChecked();
+    expect(dropdown('Language')).toHaveAccessibilityValue({ text: 'English' });
+    expect(shownIn('Language', 'English')).toBeTruthy();
 
-    await fireEvent.press(georgian());
-    expect(georgian()).toBeChecked();
-    expect(english()).not.toBeChecked();
+    await pressMenuButton('Language');
+    expectOptions([
+      ['ქართული', false],
+      ['English', true],
+    ]);
+    await fireEvent.press(menuItem('ქართული'));
+    expect(dropdown('ენა')).toHaveAccessibilityValue({ text: 'ქართული' });
+    expect(shownIn('ენა', 'ქართული')).toBeTruthy();
+    expect(screen.queryByLabelText('Language')).toBeNull();
+    expect(screen.getByText('ზოგადი')).toBeOnTheScreen();
     expect(screen.getByTestId('header-title')).toHaveTextContent('პარამეტრები');
-    expect(screen.getByText('ენა')).toBeOnTheScreen();
     expect(screen.getByText('Facebook-ის ვიდეოების ერთი შეხებით დაკვრა')).toBeOnTheScreen();
     expect(screen.queryByText(TITLE)).toBeNull();
     expect(await storedSettings()).toMatchObject({ language: 'ka' });
+    await expectMenuClosed();
 
-    await fireEvent.press(english());
+    await chooseInDropdown('ენა', 'English');
     expect(screen.getByTestId('header-title')).toHaveTextContent('Settings');
     expect(await storedSettings()).toMatchObject({ language: 'en' });
+    await expectMenuClosed();
+  });
+
+  test('the theme row shows the setting and changes it', async () => {
+    await settings.set('theme', 'dark');
+    await renderWithProviders(<SettingsScreen />);
+    expect(dropdown('Theme')).toHaveAccessibilityValue({ text: 'Dark' });
+    expect(shownIn('Theme', 'Dark')).toBeTruthy();
+
+    await pressMenuButton('Theme');
+    expectOptions([
+      ['System', false],
+      ['Light', false],
+      ['Dark', true],
+    ]);
+    await fireEvent.press(menuItem('Light'));
+    expect(dropdown('Theme')).toHaveAccessibilityValue({ text: 'Light' });
+    expect(await storedSettings()).toMatchObject({ theme: 'light' });
+    await expectMenuClosed();
+  });
+
+  test('the theme row in Georgian', async () => {
+    await settings.set('theme', 'system');
+    await settings.set('language', 'ka');
+    await renderWithProviders(<SettingsScreen />);
+    expect(dropdown('თემა')).toHaveAccessibilityValue({ text: 'სისტემური' });
+    await pressMenuButton('თემა');
+    expectOptions([
+      ['სისტემური', true],
+      ['ნათელი', false],
+      ['მუქი', false],
+    ]);
+  });
+
+  test('a press outside closes the menu and changes nothing', async () => {
+    await settings.set('theme', 'dark');
+    await renderWithProviders(<SettingsScreen />);
+    await pressMenuButton('Theme');
+    expect(menuItems()).toHaveLength(3);
+    await fireEvent.press(screen.getByLabelText(en.close, { includeHiddenElements: true }));
+    await expectMenuClosed();
+    expect(settings.store.get().theme).toBe('dark');
   });
 
   test('has no drawer', async () => {
@@ -171,21 +247,37 @@ describe('Date and time settings', () => {
   });
 
   test('the time zone choice moves times on screen', async () => {
-    const phone = () => screen.getByRole('radio', { name: /Phone's time zone/ });
-    const tbilisi = () => screen.getByRole('radio', { name: /Forum time/ });
-    expect(phone()).toBeChecked();
-    expect(tbilisi()).not.toBeChecked();
-    expect(screen.getByText(en.settings.timeZone.deviceDescription)).toBeOnTheScreen();
-    expect(screen.getByText(en.settings.timeZone.forumDescription)).toBeOnTheScreen();
+    const { deviceDescription, forumDescription } = en.settings.timeZone;
+    const titles = screen.getAllByText(
+      /^(Date and time|24-hour clock|Relative times|Time zone|Polls)$/,
+    );
+    expect(titles.map((title) => title.props.children)).toEqual([
+      'Date and time',
+      '24-hour clock',
+      'Relative times',
+      'Time zone',
+      'Polls',
+    ]);
+    expect(dropdown('Time zone')).toHaveAccessibilityValue({ text: 'Device' });
+    expect(dropdown('Time zone')).toHaveProp('accessibilityHint', deviceDescription);
+    expect(screen.getByText(deviceDescription)).toBeOnTheScreen();
+    expect(screen.queryByText(forumDescription)).toBeNull();
 
-    await fireEvent.press(tbilisi());
-    expect(tbilisi()).toBeChecked();
-    expect(phone()).not.toBeChecked();
+    await pressMenuButton('Time zone');
+    expectOptions([
+      ['Device', true],
+      ['Forum', false],
+    ]);
+    await fireEvent.press(menuItem('Forum'));
+    expect(dropdown('Time zone')).toHaveAccessibilityValue({ text: 'Forum' });
+    expect(screen.getByText(forumDescription)).toBeOnTheScreen();
+    expect(screen.queryByText(deviceDescription)).toBeNull();
     expect(screen.getByText('Edited by mod · Jan 11, 2026, 01:30')).toBeOnTheScreen();
     expect(await storedSettings()).toMatchObject({ timeZone: 'forum' });
+    await expectMenuClosed();
 
     await act(() => settings.set('language', 'ka'));
-    expect(screen.getByText(ka.settings.timeZone.deviceDescription)).toBeOnTheScreen();
+    expect(dropdown('სასაათო სარტყელი')).toHaveAccessibilityValue({ text: 'ფორუმის' });
     expect(screen.getByText(ka.settings.timeZone.forumDescription)).toBeOnTheScreen();
   });
 });

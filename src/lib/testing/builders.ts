@@ -96,6 +96,7 @@ export const buildPost = (overrides: Partial<Post> = {}): Post => ({
   ignoreUrl: null,
   reportUrl: null,
   quoteUrl: null,
+  messageUrl: null,
   ignored: false,
   ...overrides,
 });
@@ -132,5 +133,6 @@ export const buildProfile = (overrides: Partial<Profile> = {}): Profile => ({
   information: { website: null, birthday: null, location: null, interests: null, gender: null },
   contact: { skype: null, icq: null, yahoo: null, msn: null },
   signature: null,
+  messageUrl: null,
   ...overrides,
 });
