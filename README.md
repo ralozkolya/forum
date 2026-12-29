@@ -32,6 +32,8 @@ npm run typecheck
 npm run lint
 ```
 
+The `Tests` workflow runs all three on every push to `main` and on pull requests.
+
 Tests read saved HTML pages from `fixtures/`. Names, ids, texts, links and images of forum members in them are replaced with made-up ones.
 
 ### Adding a fixture
@@ -51,9 +53,9 @@ npm version patch
 git push --follow-tags
 ```
 
-Pushing the tag runs the `Release APKs` workflow. It builds one APK per CPU architecture and a universal one, and publishes them as a GitHub release. It fails when the tag and the version in the repository disagree.
+Pushing the tag runs the `Release APKs` workflow. It builds one APK per CPU architecture and a universal one, and publishes them as a GitHub release. It first runs the tests, typecheck and lint on the tagged commit, and builds nothing when one of them fails. It also fails when the tag and the version in the repository disagree.
 
-Running the workflow by hand builds the same APKs and only attaches them to the run.
+Running the workflow by hand runs the same checks, builds the same APKs and only attaches them to the run.
 
 To sign with your own key, set the repository secrets `ANDROID_KEYSTORE_BASE64` (the keystore file, base64-encoded), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them the APKs are signed with the debug key from the Expo template, which is public. Android only updates an app with an APK signed by the same key, so changing the key later means uninstalling the app first.
 
