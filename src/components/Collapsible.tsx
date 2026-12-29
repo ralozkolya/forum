@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Button } from 'react-native-paper';
 
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 
 interface Props {
   collapsedHeight: number;
@@ -15,6 +15,7 @@ const TOLERANCE = 1.3;
 const ROUNDING = 1;
 
 export function Collapsible({ collapsedHeight, testID, children }: Props) {
+  const strings = useStrings();
   // null until the first measurement decides.
   const [overflows, setOverflows] = useState<boolean | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -43,7 +44,12 @@ export function Collapsible({ collapsedHeight, testID, children }: Props) {
         </View>
       </View>
       {overflows ? (
-        <Button compact style={styles.toggle} onPress={() => setExpanded(!expanded)}>
+        <Button
+          compact
+          style={styles.toggle}
+          labelStyle={styles.toggleLabel}
+          onPress={() => setExpanded(!expanded)}
+        >
           {expanded ? strings.showLess : strings.showMore}
         </Button>
       ) : null}
@@ -54,4 +60,6 @@ export function Collapsible({ collapsedHeight, testID, children }: Props) {
 const styles = StyleSheet.create({
   clamped: { overflow: 'hidden' },
   toggle: { alignSelf: 'flex-start' },
+  // The margin makes up for the smaller text, so the button stays 40 high and easy to tap.
+  toggleLabel: { fontSize: 12, lineHeight: 16, marginVertical: 12 },
 });

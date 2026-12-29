@@ -2,7 +2,7 @@ import { memo, use, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 import type { BlockNode } from '@/models/types';
 
 import { Collapsible } from '../Collapsible';
@@ -43,6 +43,7 @@ export const Block = memo(function Block({ block }: { block: BlockNode }) {
 });
 
 function Quote({ node }: { node: Extract<BlockNode, { type: 'quote' }> }) {
+  const strings = useStrings();
   const { colors } = useTheme();
   const depth = use(QuoteDepthContext);
   const header = [node.author, node.date].filter(Boolean).join(' · ');
@@ -94,6 +95,7 @@ function Code({ text }: { text: string }) {
 }
 
 function Spoiler({ node }: { node: Extract<BlockNode, { type: 'spoiler' }> }) {
+  const strings = useStrings();
   const { colors, roundness } = useTheme();
   const [open, setOpen] = useState(false);
   return (

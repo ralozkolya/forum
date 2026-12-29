@@ -18,6 +18,9 @@ import { renderWithProviders } from '@/lib/testing/render';
 
 import { fixture, idsIn } from '../../fixtures/load';
 
+jest.mock('@/api/facebookVideo', () => ({
+  fetchFacebookVideo: async () => ({ aspectRatio: null, posterUrl: null }),
+}));
 jest.mock('expo-router', () => jest.requireActual('@/lib/testing/mockRouter').mockRouter);
 jest.mock('react-native-webview', () => jest.requireActual('@/lib/testing/mockWebView').mockWebView);
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
@@ -147,6 +150,7 @@ describe('Browser check', () => {
     expect(screen.getByText('Open in browser')).toBeOnTheScreen();
     expect(screen.getByText('Verify again')).toBeOnTheScreen();
     expect(screen.queryByText('Retry')).toBeNull();
+    expect(screen.queryByText(/does not unblock the app/)).toBeNull();
     expect(site.requested).toEqual([HOME]);
   });
 
@@ -182,6 +186,7 @@ test('Home explains a browser check and does not retry it by itself', async () =
     },
   );
   expect(await screen.findByText(/asking for a browser check/)).toBeOnTheScreen();
+  expect(screen.getByText(/does not unblock the app/)).toBeOnTheScreen();
   expect(site.requested).toEqual([HOME]);
 
   await fireEvent.press(screen.getByText('Open in browser'));
@@ -242,6 +247,7 @@ describe('Forum', () => {
     await open(<ForumScreen />, { id: String(id) }, { [forumPage(id)]: `forum/${name}.html` });
     expect(await screen.findByText(message)).toBeOnTheScreen();
     expect(screen.getByText('Open in browser')).toBeOnTheScreen();
+    expect(screen.queryByText(/does not unblock the app/)).toBeNull();
     expect(site.requested).toHaveLength(1);
   });
 

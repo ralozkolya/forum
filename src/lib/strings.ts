@@ -2,7 +2,10 @@ import type { ForumErrorKind, TopicSortKey } from '@/models/types';
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
-export const strings = {
+export const en = {
+  // For dates. Not the device's locale, which may be neither of the app's languages.
+  locale: 'en-US',
+
   appName: 'Forum',
   back: 'Back',
   close: 'Close',
@@ -11,6 +14,7 @@ export const strings = {
   refresh: 'Refresh',
   share: 'Share',
   more: 'More options',
+  openMenu: 'Open menu',
   openInBrowser: 'Open in browser',
   loading: 'Loading',
   showMore: 'Show more',
@@ -21,7 +25,7 @@ export const strings = {
     no_permission: 'This page is not open to guests.',
     site_message: 'The forum returned a message instead of the page.',
     blocked:
-      'The forum is asking for a browser check. Tap Verify to complete it here, or open the page in your browser.',
+      'The forum is asking for a browser check. Tap Verify to complete it here.',
     network: 'Could not reach the forum. Check your connection.',
     http: 'The forum server returned an error.',
     parse: 'This page could not be read. The forum layout may have changed.',
@@ -36,10 +40,41 @@ export const strings = {
   verify: {
     action: 'Verify',
     again: 'Verify again',
+    browserNote:
+      'This opens the page outside the app. A check passed there does not unblock the app.',
     title: 'Browser check',
     hint: 'Complete the check below. This closes by itself when it is done.',
     loadFailed: 'The check could not be loaded.',
     done: 'Check passed. Reloading.',
+  },
+
+  settings: {
+    title: 'Settings',
+    language: 'Language',
+    dateTime: 'Date and time',
+    clock24: {
+      title: '24-hour clock',
+      description: 'Shows 17:30 instead of 5:30 PM.',
+    },
+    relativeTimes: {
+      title: 'Relative times',
+      description:
+        'Shows recent times as "5 min ago" or "yesterday". When off, the exact date and time is always shown.',
+    },
+    timeZone: {
+      title: 'Time zone',
+      device: "Phone's time zone",
+      deviceDescription: 'Times are converted to the time zone set on this phone.',
+      forum: 'Forum time (Tbilisi)',
+      forumDescription:
+        'Times are shown as on the forum, in Tbilisi time (UTC+4), wherever you are.',
+    },
+    privacy: 'Privacy',
+    facebookDirectPlay: {
+      title: 'Play Facebook videos with one tap',
+      description:
+        "Loads Facebook's player directly, which lets Facebook store cookies in this app. When off, the player is isolated: it cannot store cookies and needs a second tap to play.",
+    },
   },
 
   home: {
@@ -113,6 +148,7 @@ export const strings = {
     image: 'Image',
     imageFailed: 'Image failed to load. Tap to open.',
     playVideo: 'Play video',
+    videoFailed: 'This video could not be played here.',
     openEmbed: (host: string) => `Open ${host}`,
   },
 
@@ -121,5 +157,9 @@ export const strings = {
     minutes: (count: number) => `${count} min ago`,
     hours: (count: number) => `${count} h ago`,
     yesterday: 'yesterday',
+    am: 'AM',
+    pm: 'PM',
   },
 };
+
+export type Strings = typeof en;

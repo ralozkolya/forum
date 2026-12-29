@@ -28,3 +28,5 @@ export function useStore<T>(store: Store<T>): T {
 
 export const snackbarMessage = createStore<string | null>(null);
 export const viewerImageUrl = createStore<string | null>(null);
+// The embed card that is playing; only one plays at a time.
+export const activePlayerId = createStore<string | null>(null);

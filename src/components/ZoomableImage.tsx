@@ -21,7 +21,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 import {
   clampTranslation,
   containedSize,
@@ -57,6 +57,7 @@ const RENDER_SCALE = DOUBLE_TAP_SCALE;
 
 /** Holds the state of one viewing; mount it with a `key` per image so that every opening resets. */
 export function ZoomableImage({ url, onDismiss }: Props) {
+  const strings = useStrings();
   const { colors } = useTheme();
   const container = useSharedValue<Size>({ width: 0, height: 0 });
   const imageSize = useSharedValue<Size | null>(null);

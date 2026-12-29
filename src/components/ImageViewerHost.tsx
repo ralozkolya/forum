@@ -4,12 +4,13 @@ import { IconButton, MD3DarkTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ZoomableImage } from '@/components/ZoomableImage';
+import { useStrings } from '@/lib/i18n';
 import { useStore, viewerImageUrl } from '@/lib/store';
-import { strings } from '@/lib/strings';
 
 const close = () => viewerImageUrl.set(null);
 
 export function ImageViewerHost() {
+  const strings = useStrings();
   const url = useStore(viewerImageUrl);
   const insets = useSafeAreaInsets();
   return (

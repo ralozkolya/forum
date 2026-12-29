@@ -11,7 +11,7 @@ import {
 } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 
 interface Props {
   page: number;
@@ -20,6 +20,7 @@ interface Props {
 }
 
 export function Pager({ page, totalPages, onChange }: Props) {
+  const strings = useStrings();
   const insets = useSafeAreaInsets();
   const [dialogOpen, setDialogOpen] = useState(false);
   const atStart = page <= 1;
@@ -72,6 +73,7 @@ interface JumpDialogProps {
 }
 
 function JumpDialog({ totalPages, onDismiss, onSubmit }: JumpDialogProps) {
+  const strings = useStrings();
   const [text, setText] = useState('');
   const page = /^\d+$/.test(text) ? Number(text) : 0;
   const valid = page >= 1 && page <= totalPages;

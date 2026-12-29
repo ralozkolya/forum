@@ -9,6 +9,7 @@ import type { BlockNode } from '@/models/types';
 
 jest.mock('@/api', () => jest.requireActual('@/lib/testing/mockApi').mockApi);
 jest.mock('expo-router', () => jest.requireActual('@/lib/testing/mockRouter').mockRouter);
+jest.mock('react-native-webview', () => jest.requireActual('@/lib/testing/mockWebView').mockWebView);
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
@@ -134,14 +135,4 @@ test('a failed image offers to open it', async () => {
   await fireEvent(screen.getByTestId('body-image'), 'error', { nativeEvent: { error: 'x' } });
   await fireEvent.press(screen.getByText(/Image failed/));
   expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://img.example/a.jpg');
-});
-
-test('embeds show a thumbnail or the host and open the browser', async () => {
-  await renderBody(
-    { type: 'embed', provider: 'youtube', url: 'https://www.youtube.com/watch?v=abc', videoId: 'abc' },
-    { type: 'embed', provider: 'facebook', url: 'https://www.facebook.com/x', videoId: null },
-  );
-  expect(screen.getAllByTestId('youtube-thumbnail')).toHaveLength(1);
-  await fireEvent.press(screen.getByText('facebook.com'));
-  expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://www.facebook.com/x');
 });

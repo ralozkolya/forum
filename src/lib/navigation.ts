@@ -5,8 +5,8 @@ import { Linking, Share } from 'react-native';
 import { forumUrl, parseForumLink } from '@/api';
 import type { ForumSummary } from '@/models/types';
 
+import { getStrings } from './i18n';
 import { snackbarMessage } from './store';
-import { strings } from './strings';
 
 const DISALLOWED_BY_ROBOTS = /[?&;](?:view=get(?:last|new)post|act=(?:print|search))\b/i;
 
@@ -46,7 +46,7 @@ export async function openInBrowser(url: string) {
       await Linking.openURL(url);
     }
   } catch {
-    snackbarMessage.set(strings.linkFailed);
+    snackbarMessage.set(getStrings().linkFailed);
   }
 }
 
@@ -80,6 +80,6 @@ export async function shareUrl(url: string, title?: string) {
   try {
     await Share.share({ message: title ? `${title}\n${url}` : url });
   } catch {
-    snackbarMessage.set(strings.linkFailed);
+    snackbarMessage.set(getStrings().linkFailed);
   }
 }

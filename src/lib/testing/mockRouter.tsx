@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
 type Params = Record<string, string | undefined>;
@@ -9,6 +9,23 @@ const listeners = new Set<() => void>();
 export function setRouteParams(next: Params) {
   params = next;
   listeners.forEach((listener) => listener());
+}
+
+let focused = true;
+
+export function setScreenFocused(next: boolean) {
+  focused = next;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function useFocusEffect(effect: () => void | (() => void)) {
+  const isFocused = useSyncExternalStore(subscribe, () => focused);
+  useEffect(() => (isFocused ? effect() : undefined), [effect, isFocused]);
 }
 
 interface ScreenProps {
@@ -25,14 +42,8 @@ export const mockRouter = {
     dismissTo: jest.fn(),
     setParams: jest.fn((next: Params) => setRouteParams({ ...params, ...next })),
   },
-  useLocalSearchParams: () =>
-    useSyncExternalStore(
-      (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      () => params,
-    ),
+  useFocusEffect,
+  useLocalSearchParams: () => useSyncExternalStore(subscribe, () => params),
   Stack: {
     Screen: ({ options }: ScreenProps) => (
       <>

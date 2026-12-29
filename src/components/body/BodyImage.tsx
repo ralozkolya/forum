@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
+import { useStrings } from '@/lib/i18n';
 import { openInBrowser, openLink } from '@/lib/navigation';
 import { viewerImageUrl } from '@/lib/store';
-import { strings } from '@/lib/strings';
 import type { BlockNode } from '@/models/types';
 
 interface Size {
@@ -17,8 +17,10 @@ interface Size {
 const learnedSizes = new Map<string, Size>();
 const SMALL_IMAGE_WIDTH = 200;
 const UNKNOWN_RATIO = 16 / 9;
+export const MAX_WINDOW_SHARE = 0.7;
 
 export function BodyImage({ node }: { node: Extract<BlockNode, { type: 'image' }> }) {
+  const strings = useStrings();
   const { url, linkUrl } = node;
   const { colors, roundness } = useTheme();
   const { height: windowHeight } = useWindowDimensions();
@@ -50,7 +52,7 @@ export function BodyImage({ node }: { node: Extract<BlockNode, { type: 'image' }
         // Upscaling tiny thumbnails to the full width only makes them blurry.
         maxWidth: size && size.width < SMALL_IMAGE_WIDTH ? size.width : undefined,
         aspectRatio: size ? size.width / size.height : UNKNOWN_RATIO,
-        maxHeight: windowHeight * 0.7,
+        maxHeight: windowHeight * MAX_WINDOW_SHARE,
         borderRadius: roundness,
         overflow: 'hidden',
         backgroundColor: status === 'loading' ? colors.surfaceVariant : 'transparent',

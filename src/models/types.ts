@@ -133,7 +133,17 @@ export type BlockNode =
   | { type: 'code'; text: string }
   | { type: 'spoiler'; label: string | null; children: BlockNode[] }
   | { type: 'notice'; children: BlockNode[] }
-  | { type: 'embed'; provider: EmbedProvider; url: string; videoId: string | null };
+  | {
+      type: 'embed';
+      provider: EmbedProvider;
+      url: string;
+      // YouTube only.
+      videoId: string | null;
+      isVideo: boolean;
+      // The size the post's iframe asked for.
+      width: number | null;
+      height: number | null;
+    };
 
 export interface PostAuthor extends UserRef {
   title: string | null;

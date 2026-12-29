@@ -2,10 +2,11 @@ import { StyleSheet, View } from 'react-native';
 import { Card, Text, useTheme } from 'react-native-paper';
 
 import { formatCompactNumber } from '@/lib/format';
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 import type { Poll } from '@/models/types';
 
 export function PollCard({ poll }: { poll: Poll }) {
+  const strings = useStrings();
   const { colors, roundness } = useTheme();
   const total = poll.totalVotes ?? poll.options.reduce((sum, { votes }) => sum + votes, 0);
   return (

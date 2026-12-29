@@ -3,12 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, IconButton, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { POSTS_PER_PAGE } from '@/api';
-import { formatCompactNumber, formatRelativeTime } from '@/lib/format';
+import { useDateFormat } from '@/hooks/useDateFormat';
+import { formatCompactNumber, formatListTime } from '@/lib/format';
+import { useStrings } from '@/lib/i18n';
 import { openTopic } from '@/lib/navigation';
-import { strings } from '@/lib/strings';
+import type { Strings } from '@/lib/strings';
 import type { TopicSummary } from '@/models/types';
 
-function statusIcons(topic: TopicSummary) {
+function statusIcons(topic: TopicSummary, strings: Strings) {
   const { status } = strings.forum;
   return [
     { shown: topic.pinned, icon: 'pin', label: status.pinned },
@@ -19,11 +21,13 @@ function statusIcons(topic: TopicSummary) {
 }
 
 export const TopicRow = memo(function TopicRow({ topic }: { topic: TopicSummary }) {
+  const strings = useStrings();
+  const format = useDateFormat();
   const { colors } = useTheme();
   const { id, title, description, starter, replyCount, viewCount, pageCount } = topic;
   const secondary = { color: colors.onSurfaceVariant };
   const lastPost = [
-    topic.lastPostAt !== null && formatRelativeTime(topic.lastPostAt),
+    topic.lastPostAt !== null && formatListTime(topic.lastPostAt, format),
     topic.lastPoster?.name,
   ]
     .filter(Boolean)
@@ -46,7 +50,7 @@ export const TopicRow = memo(function TopicRow({ topic }: { topic: TopicSummary 
             </Text>
           ) : null}
           <View style={styles.meta}>
-            {statusIcons(topic).map(({ icon, label }) => (
+            {statusIcons(topic, strings).map(({ icon, label }) => (
               <View key={icon} accessible accessibilityLabel={label}>
                 <Icon source={icon} size={14} color={colors.primary} />
               </View>

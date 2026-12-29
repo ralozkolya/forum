@@ -60,6 +60,9 @@
     },
     "setupFiles": [
       "react-native-gesture-handler/jestSetup.js"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/lib/testing/setup.ts"
     ]
   }
 }

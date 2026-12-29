@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import { render } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { MD3LightTheme, PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -18,15 +19,17 @@ export function renderWithProviders(ui: ReactElement, queries: DefaultOptions['q
     defaultOptions: { queries: { retry: false, ...queries, gcTime: Infinity } },
   });
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <SafeAreaProvider initialMetrics={metrics}>
-      <QueryClientProvider client={client}>
-        <PaperProvider theme={theme}>
-          {children}
-          <SnackbarHost />
-          <ImageViewerHost />
-        </PaperProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={metrics}>
+        <QueryClientProvider client={client}>
+          <PaperProvider theme={theme}>
+            {children}
+            <SnackbarHost />
+            <ImageViewerHost />
+          </PaperProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
   return render(ui, { wrapper });
 }

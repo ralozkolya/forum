@@ -1,11 +1,13 @@
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, Icon, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, Divider, Icon, Text, useTheme } from 'react-native-paper';
 
+import { useStrings } from '@/lib/i18n';
 import { isAllowedUrl, openInBrowser, openVerification } from '@/lib/navigation';
-import { strings } from '@/lib/strings';
+import type { Strings } from '@/lib/strings';
 import { ForumError } from '@/models/types';
 
 export function LoadingState() {
+  const strings = useStrings();
   return (
     <View style={styles.fill}>
       <ActivityIndicator size="large" accessibilityLabel={strings.loading} />
@@ -25,7 +27,7 @@ export function EmptyState({ message }: { message: string }) {
   );
 }
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, strings: Strings): string {
   if (!(error instanceof ForumError)) return strings.unknownError;
   return error.afterVerification ? strings.stillBlocked : strings.errors[error.kind];
 }
@@ -38,19 +40,29 @@ interface Action {
   onPress: () => void;
 }
 
-// Most useful first.
-function errorActions(error: unknown, onRetry: () => void, url: string | null): Action[] {
+interface ErrorActions {
+  // Most useful first.
+  inApp: Action[];
+  browser: Action | null;
+}
+
+function errorActions(
+  error: unknown,
+  onRetry: () => void,
+  url: string | null,
+  strings: Strings,
+): ErrorActions {
   const retry = { label: strings.retry, onPress: onRetry };
   const browser =
     url && isAllowedUrl(url)
-      ? [{ label: strings.openInBrowser, onPress: () => void openInBrowser(url) }]
-      : [];
-  if (!isBlocked(error)) return [retry, ...browser];
+      ? { label: strings.openInBrowser, onPress: () => void openInBrowser(url) }
+      : null;
+  if (!isBlocked(error)) return { inApp: [retry], browser };
 
   const verify = () => openVerification(error.url ?? url);
   return error.afterVerification
-    ? [...browser, { label: strings.verify.again, onPress: verify }]
-    : [{ label: strings.verify.action, onPress: verify }, ...browser, retry];
+    ? { inApp: [{ label: strings.verify.again, onPress: verify }], browser }
+    : { inApp: [{ label: strings.verify.action, onPress: verify }, retry], browser };
 }
 
 interface ErrorStateProps {
@@ -60,15 +72,19 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({ error, onRetry, url }: ErrorStateProps) {
+  const strings = useStrings();
   const { colors } = useTheme();
   const target = url ?? (error instanceof ForumError ? error.url : null);
   const siteText =
     error instanceof ForumError && error.kind === 'site_message' ? error.message : null;
+  const { inApp, browser } = errorActions(error, onRetry, target, strings);
+  // Once the check has been passed in vain, the browser is the only way left to read the page.
+  const browserIsMain = browser !== null && isBlocked(error) && error.afterVerification;
   return (
     <View style={styles.fill}>
       <Icon source="alert-circle-outline" size={48} color={colors.error} />
       <Text variant="bodyLarge" style={styles.centered}>
-        {errorMessage(error)}
+        {errorMessage(error, strings)}
       </Text>
       {siteText ? (
         <Text variant="bodyMedium" style={[styles.centered, { color: colors.onSurfaceVariant }]}>
@@ -76,12 +92,33 @@ export function ErrorState({ error, onRetry, url }: ErrorStateProps) {
         </Text>
       ) : null}
       <View style={styles.actions}>
-        {errorActions(error, onRetry, target).map(({ label, onPress }, index) => (
-          <Button key={label} mode={index === 0 ? 'contained' : 'outlined'} onPress={onPress}>
+        {inApp.map(({ label, onPress }, index) => (
+          <Button
+            key={label}
+            mode={index === 0 && !browserIsMain ? 'contained' : 'outlined'}
+            onPress={onPress}
+          >
             {label}
           </Button>
         ))}
       </View>
+      {browser ? (
+        <>
+          <Divider style={styles.divider} />
+          <Button
+            mode={browserIsMain ? 'contained' : 'text'}
+            icon="open-in-new"
+            onPress={browser.onPress}
+          >
+            {browser.label}
+          </Button>
+          {isBlocked(error) && !error.afterVerification ? (
+            <Text variant="bodySmall" style={[styles.centered, { color: colors.onSurfaceVariant }]}>
+              {strings.verify.browserNote}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
     </View>
   );
 }
@@ -93,13 +130,22 @@ interface InlineErrorProps {
 }
 
 export function InlineError({ message, error, onRetry }: InlineErrorProps) {
+  const strings = useStrings();
   const { colors } = useTheme();
-  const actions = errorActions(error, onRetry, error instanceof ForumError ? error.url : null);
-  const shown = isBlocked(error) && error.afterVerification ? actions : actions.slice(0, 1);
+  const { inApp, browser } = errorActions(
+    error,
+    onRetry,
+    error instanceof ForumError ? error.url : null,
+    strings,
+  );
+  const shown =
+    isBlocked(error) && error.afterVerification
+      ? [...(browser ? [browser] : []), ...inApp]
+      : inApp.slice(0, 1);
   return (
     <View style={[styles.inline, { backgroundColor: colors.errorContainer }]}>
       <Text variant="bodyMedium" style={[styles.inlineText, { color: colors.onErrorContainer }]}>
-        {isBlocked(error) ? errorMessage(error) : message}
+        {isBlocked(error) ? errorMessage(error, strings) : message}
       </Text>
       {shown.map(({ label, onPress }) => (
         <Button key={label} compact textColor={colors.onErrorContainer} onPress={onPress}>
@@ -113,6 +159,7 @@ export function InlineError({ message, error, onRetry }: InlineErrorProps) {
 const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   centered: { textAlign: 'center' },
+  divider: { alignSelf: 'stretch' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
   inline: {
     flexDirection: 'row',

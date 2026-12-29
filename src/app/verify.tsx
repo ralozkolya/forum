@@ -7,9 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { browserSession } from '@/api/session';
+import { useStrings } from '@/lib/i18n';
 import { retryFailedQueries } from '@/lib/queryClient';
 import { snackbarMessage } from '@/lib/store';
-import { strings } from '@/lib/strings';
 import { canVisit, classifyPage, PAGE_REPORT_SCRIPT, verificationUrl } from '@/lib/verification';
 
 // WebView opens anything outside the whitelist in an external app, so everything has to reach
@@ -22,6 +22,7 @@ function close() {
 }
 
 export default function VerifyScreen() {
+  const strings = useStrings();
   const params = useLocalSearchParams<{ url?: string }>();
   const [uri] = useState(() => verificationUrl(params.url));
   const [loading, setLoading] = useState(true);

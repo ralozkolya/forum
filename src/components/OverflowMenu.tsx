@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { IconButton, Menu } from 'react-native-paper';
 
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 
 export interface MenuAction {
   title: string;
@@ -15,12 +15,14 @@ interface Props {
   size?: number;
 }
 
-export function OverflowMenu({ actions, accessibilityLabel = strings.more, size }: Props) {
+export function OverflowMenu({ actions, accessibilityLabel, size }: Props) {
+  const strings = useStrings();
   const [visible, setVisible] = useState(false);
   return (
     <Menu
       visible={visible}
       onDismiss={() => setVisible(false)}
+      overlayAccessibilityLabel={strings.close}
       anchorPosition="bottom"
       // Paper adds the status bar height for Android, but edge-to-edge measurements already include it.
       statusBarHeight={0}
@@ -28,7 +30,7 @@ export function OverflowMenu({ actions, accessibilityLabel = strings.more, size 
         <IconButton
           icon="dots-vertical"
           size={size}
-          accessibilityLabel={accessibilityLabel}
+          accessibilityLabel={accessibilityLabel ?? strings.more}
           onPress={() => setVisible(true)}
         />
       }

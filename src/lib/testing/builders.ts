@@ -5,6 +5,19 @@ export const paragraph = (text: string): BlockNode => ({
   children: [{ type: 'text', text }],
 });
 
+type EmbedNode = Extract<BlockNode, { type: 'embed' }>;
+
+export const buildEmbed = (overrides: Partial<EmbedNode> = {}): EmbedNode => ({
+  type: 'embed',
+  provider: 'youtube',
+  url: 'https://www.youtube.com/watch?v=aB3dE6gH9jK',
+  videoId: 'aB3dE6gH9jK',
+  isVideo: true,
+  width: null,
+  height: null,
+  ...overrides,
+});
+
 export const buildForum = (overrides: Partial<ForumSummary> = {}): ForumSummary => ({
   id: 1,
   name: 'General',

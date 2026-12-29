@@ -16,7 +16,7 @@ const MONTHS = [
 ];
 
 // Guests always see Tbilisi time, which has no DST.
-const UTC_OFFSET_HOURS = 4;
+export const FORUM_UTC_OFFSET_HOURS = 4;
 
 const DATE = /(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\s+(\d{4})\s*(?:,|-)\s*(\d{1,2}):(\d{2})/i;
 
@@ -28,5 +28,5 @@ export function parseSiteDate(text: string | null | undefined): Timestamp | null
   const [day, year, hour, minute] = [match[1], match[3], match[4], match[5]].map(Number);
   if (month < 0 || hour > 23 || minute > 59) return null;
   if (new Date(Date.UTC(year, month, day)).getUTCDate() !== day) return null;
-  return Date.UTC(year, month, day, hour - UTC_OFFSET_HOURS, minute);
+  return Date.UTC(year, month, day, hour - FORUM_UTC_OFFSET_HOURS, minute);
 }

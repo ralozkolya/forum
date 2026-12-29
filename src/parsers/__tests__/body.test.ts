@@ -161,6 +161,9 @@ describe('real posts', () => {
         provider: 'youtube',
         url: 'https://www.youtube.com/watch?v=nX1bP3hZ7eP',
         videoId: 'nX1bP3hZ7eP',
+        isVideo: true,
+        width: 640,
+        height: 360,
       },
     ]);
     expect(embeds('long-p1', 990000026)).toEqual([
@@ -169,6 +172,9 @@ describe('real posts', () => {
         provider: 'facebook',
         url: 'https://www.facebook.com/reel/5385393375398646',
         videoId: null,
+        isVideo: true,
+        width: 640,
+        height: 360,
       },
     ]);
     expect(embeds('short', 990000133)).toEqual([
@@ -177,6 +183,9 @@ describe('real posts', () => {
         provider: 'twitter',
         url: 'https://twitter.com/user/status/8462190214182215736?s=20',
         videoId: null,
+        isVideo: false,
+        width: null,
+        height: null,
       },
     ]);
   });
@@ -340,13 +349,35 @@ describe('containers', () => {
 describe('embeds and dropped markup', () => {
   test('other iframes and objects', () => {
     expect(parseBody('<iframe src="http://player.vimeo.com/video/1"></iframe>')).toEqual([
-      { type: 'embed', provider: 'other', url: 'https://player.vimeo.com/video/1', videoId: null },
+      {
+        type: 'embed',
+        provider: 'other',
+        url: 'https://player.vimeo.com/video/1',
+        videoId: null,
+        isVideo: false,
+        width: null,
+        height: null,
+      },
     ]);
     expect(
       parseBody(
         '<object width="1"><param name="movie" value="http://www.youtube.com/v/aB3dE6gH9jK&hl=en"></param></object>',
       ),
-    ).toMatchObject([{ provider: 'youtube', videoId: 'aB3dE6gH9jK' }]);
+    ).toMatchObject([{ provider: 'youtube', videoId: 'aB3dE6gH9jK', isVideo: true }]);
+  });
+  test('only the Facebook video plugin is a video', () => {
+    const target = 'href=https%3A%2F%2Fwww.facebook.com%2Fpage%2Fvideos%2F12%2F';
+    const frame = (path: string, size = '') =>
+      parseBody(`<iframe src="https://www.facebook.com/${path}"${size}></iframe>`);
+    expect(frame(`plugins/video.php?${target}`, ' width="267" height="476"')).toMatchObject([
+      { isVideo: true, url: 'https://www.facebook.com/page/videos/12/', width: 267, height: 476 },
+    ]);
+    expect(frame(`plugins/video.php?${target}`, ' width="100%"')).toMatchObject([
+      { isVideo: true, width: null, height: null },
+    ]);
+    expect(frame(`plugins/post.php?${target}`)).toMatchObject([{ isVideo: false }]);
+    expect(frame('plugins/video.php?show_text=0')).toMatchObject([{ isVideo: false }]);
+    expect(frame('page/videos/12/')).toMatchObject([{ isVideo: false }]);
   });
   test('an encoded Facebook target is unwrapped', () => {
     expect(

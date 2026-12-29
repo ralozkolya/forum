@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Divider, IconButton, Menu } from 'react-native-paper';
 
 import type { TopicSort } from '@/hooks/useForumTopics';
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 import type { SortDirection, TopicSortKey } from '@/models/types';
 
 const DEFAULT_DIRECTION: Record<TopicSortKey, SortDirection> = {
@@ -15,10 +15,6 @@ const DEFAULT_DIRECTION: Record<TopicSortKey, SortDirection> = {
   last_poster_name: 'asc',
 };
 const SORT_KEYS = Object.keys(DEFAULT_DIRECTION) as TopicSortKey[];
-const DIRECTIONS: { value: SortDirection; title: string }[] = [
-  { value: 'asc', title: strings.forum.ascending },
-  { value: 'desc', title: strings.forum.descending },
-];
 
 interface Props {
   sort: TopicSort;
@@ -26,7 +22,13 @@ interface Props {
 }
 
 export function SortMenu({ sort, onChange }: Props) {
+  const strings = useStrings();
   const [visible, setVisible] = useState(false);
+
+  const directions: { value: SortDirection; title: string }[] = [
+    { value: 'asc', title: strings.forum.ascending },
+    { value: 'desc', title: strings.forum.descending },
+  ];
 
   const select = (next: TopicSort) => {
     setVisible(false);
@@ -37,6 +39,7 @@ export function SortMenu({ sort, onChange }: Props) {
     <Menu
       visible={visible}
       onDismiss={() => setVisible(false)}
+      overlayAccessibilityLabel={strings.close}
       anchorPosition="bottom"
       // Paper adds the status bar height for Android, but edge-to-edge measurements already include it.
       statusBarHeight={0}
@@ -60,7 +63,7 @@ export function SortMenu({ sort, onChange }: Props) {
         />
       ))}
       <Divider />
-      {DIRECTIONS.map(({ value, title }) => (
+      {directions.map(({ value, title }) => (
         <Menu.Item
           key={value}
           dense

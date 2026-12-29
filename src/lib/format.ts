@@ -1,48 +1,89 @@
 import type { Timestamp } from '@/models/types';
+import { FORUM_UTC_OFFSET_HOURS } from '@/parsers/dates';
 
-import { strings } from './strings';
+import type { Settings, TimeZone } from './settings';
+import type { Strings } from './strings';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export function formatShortDate(timestamp: Timestamp, now: Timestamp = Date.now()): string {
-  const date = new Date(timestamp);
-  const sameYear = date.getFullYear() === new Date(now).getFullYear();
-  return date.toLocaleDateString(undefined, {
+export interface DateFormat extends Pick<Settings, 'clock24' | 'relativeTimes' | 'timeZone'> {
+  strings: Strings;
+}
+
+// Shifted so that its UTC fields read as the wall clock of the zone. Use only those.
+function toWallClock(timestamp: Timestamp, timeZone: TimeZone): Date {
+  const offset =
+    timeZone === 'forum'
+      ? FORUM_UTC_OFFSET_HOURS * HOUR
+      : -new Date(timestamp).getTimezoneOffset() * MINUTE;
+  return new Date(timestamp + offset);
+}
+
+function formatDay(wall: Date, { strings }: DateFormat, withYear: boolean): string {
+  return wall.toLocaleDateString(strings.locale, {
     day: 'numeric',
     month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
+    ...(withYear && { year: 'numeric' }),
+    timeZone: 'UTC',
   });
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
 // The clock is built by hand: locale formatting follows the device's 12-hour setting.
-export function formatDateTime(timestamp: Timestamp): string {
-  const date = new Date(timestamp);
-  const day = date.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  return `${day}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+function formatClock(wall: Date, { strings, clock24 }: DateFormat): string {
+  const hours = wall.getUTCHours();
+  const minutes = pad(wall.getUTCMinutes());
+  if (clock24) return `${pad(hours)}:${minutes}`;
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? strings.time.am : strings.time.pm}`;
 }
 
-export function formatRelativeTime(timestamp: Timestamp, now: Timestamp = Date.now()): string {
+export function formatShortDate(
+  timestamp: Timestamp,
+  format: DateFormat,
+  now: Timestamp = Date.now(),
+): string {
+  const wall = toWallClock(timestamp, format.timeZone);
+  const sameYear =
+    wall.getUTCFullYear() === toWallClock(now, format.timeZone).getUTCFullYear();
+  return formatDay(wall, format, !sameYear);
+}
+
+export function formatDateTime(timestamp: Timestamp, format: DateFormat): string {
+  const wall = toWallClock(timestamp, format.timeZone);
+  return `${formatDay(wall, format, true)}, ${formatClock(wall, format)}`;
+}
+
+export function formatRelativeTime(
+  timestamp: Timestamp,
+  format: DateFormat,
+  now: Timestamp = Date.now(),
+): string {
+  const { time } = format.strings;
   const age = now - timestamp;
   // The site clock can run slightly ahead of the device.
-  if (age < -HOUR) return formatShortDate(timestamp, now);
-  if (age < MINUTE) return strings.time.justNow;
-  if (age < HOUR) return strings.time.minutes(Math.floor(age / MINUTE));
-  if (age < DAY) return strings.time.hours(Math.floor(age / HOUR));
+  if (age < -HOUR) return formatShortDate(timestamp, format, now);
+  if (age < MINUTE) return time.justNow;
+  if (age < HOUR) return time.minutes(Math.floor(age / MINUTE));
+  if (age < DAY) return time.hours(Math.floor(age / HOUR));
 
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (new Date(timestamp).toDateString() === yesterday.toDateString()) {
-    return strings.time.yesterday;
-  }
-  return formatShortDate(timestamp, now);
+  const dayNumber = (value: Timestamp) =>
+    Math.floor(toWallClock(value, format.timeZone).getTime() / DAY);
+  if (dayNumber(now) - dayNumber(timestamp) === 1) return time.yesterday;
+  return formatShortDate(timestamp, format, now);
+}
+
+/** For list rows: relative, or a compact exact form when relative times are off. */
+export function formatListTime(
+  timestamp: Timestamp,
+  format: DateFormat,
+  now: Timestamp = Date.now(),
+): string {
+  if (format.relativeTimes) return formatRelativeTime(timestamp, format, now);
+  const clock = formatClock(toWallClock(timestamp, format.timeZone), format);
+  return `${formatShortDate(timestamp, format, now)}, ${clock}`;
 }
 
 // Truncates rather than rounds, so 999 999 stays "999K" and never becomes "1000K".

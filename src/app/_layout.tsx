@@ -1,13 +1,19 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, useColorScheme, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
 
 import { AppHeader } from '@/components/AppHeader';
 import { ImageViewerHost } from '@/components/ImageViewerHost';
 import { SnackbarHost } from '@/components/SnackbarHost';
+import { useSettingsReady } from '@/hooks/useSettingsReady';
 import { queryClient } from '@/lib/queryClient';
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const isDark = useColorScheme() === 'dark';
@@ -26,18 +32,34 @@ export default function RootLayout() {
     },
   };
 
+  const ready = useSettingsReady();
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <PaperProvider theme={paperTheme}>
-        <ThemeProvider value={navigationTheme}>
-          <Stack screenOptions={{ header: (props) => <AppHeader {...props} /> }}>
-            <Stack.Screen name="verify" options={{ presentation: 'modal', headerShown: false }} />
-          </Stack>
-          <SnackbarHost />
-          <ImageViewerHost />
-          <StatusBar style="auto" />
-        </ThemeProvider>
-      </PaperProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <PaperProvider theme={paperTheme}>
+          <ThemeProvider value={navigationTheme}>
+            <Stack screenOptions={{ header: (props) => <AppHeader {...props} /> }}>
+              <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="verify" options={{ presentation: 'modal', headerShown: false }} />
+            </Stack>
+            <SnackbarHost />
+            <ImageViewerHost />
+            {ready ? null : (
+              // Hides the default language where the splash screen cannot be kept up. The navigator
+              // still has to render underneath.
+              <View
+                testID="startup-cover"
+                style={[StyleSheet.absoluteFill, { backgroundColor: paperTheme.colors.background }]}
+              />
+            )}
+            <StatusBar style="auto" />
+          </ThemeProvider>
+        </PaperProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

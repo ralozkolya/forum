@@ -19,6 +19,7 @@ import { ForumError } from '@/models/types';
 
 jest.mock('@/api', () => jest.requireActual('@/lib/testing/mockApi').mockApi);
 jest.mock('expo-router', () => jest.requireActual('@/lib/testing/mockRouter').mockRouter);
+jest.mock('react-native-webview', () => jest.requireActual('@/lib/testing/mockWebView').mockWebView);
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 
 const mockHome = jest.mocked(fetchHome);

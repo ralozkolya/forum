@@ -1,11 +1,19 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { useImperativeHandle, type Ref } from 'react';
 import { View } from 'react-native';
 import type { WebViewProps } from 'react-native-webview';
 
 const TEST_ID = 'verify-webview';
 
+export const injectJavaScript = jest.fn();
+
 // Stands in for react-native-webview: a plain view that keeps the props for tests to call.
-export const mockWebView = { WebView: (props: WebViewProps) => <View {...(props as object)} /> };
+function MockWebView({ ref, ...props }: WebViewProps & { ref?: Ref<unknown> }) {
+  useImperativeHandle(ref, () => ({ injectJavaScript }));
+  return <View {...(props as object)} />;
+}
+
+export const mockWebView = { WebView: MockWebView };
 
 export const BROWSER_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 16; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36';

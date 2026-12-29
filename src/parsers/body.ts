@@ -150,29 +150,48 @@ function sameMarks(a: TextMarks, b: TextMarks): boolean {
   );
 }
 
-export function embedFromUrl(raw: string | undefined): BlockNode | null {
+const PLAIN_EMBED = {
+  type: 'embed',
+  videoId: null,
+  isVideo: false,
+  width: null,
+  height: null,
+} as const;
+
+export function embedFromUrl(
+  raw: string | undefined,
+  size: { width?: string; height?: string } = {},
+): BlockNode | null {
   const url = secureUrl(raw);
   if (!url) return null;
   const host = /^https:\/\/([^/?#:]+)/.exec(url)?.[1].toLowerCase() ?? '';
   const isHost = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  const embed = { ...PLAIN_EMBED, url, width: pixels(size.width), height: pixels(size.height) };
 
   if (isHost('youtube.com') || isHost('youtube-nocookie.com') || isHost('youtu.be')) {
     const id = /(?:\/embed\/|\/v\/|\/shorts\/|[?&]v=|youtu\.be\/)([\w-]{11})(?![\w-])/.exec(url)?.[1];
     return {
-      type: 'embed',
+      ...embed,
       provider: 'youtube',
       url: id ? `https://www.youtube.com/watch?v=${id}` : url,
       videoId: id ?? null,
+      isVideo: id !== undefined,
     };
   }
   if (isHost('facebook.com')) {
-    const target = /\/plugins\/[^?]*\?(?:.*&)?href=([^&#]+)/.exec(url)?.[1];
-    return { type: 'embed', provider: 'facebook', url: decodeTarget(target) ?? url, videoId: null };
+    const plugin = /\/plugins\/([^?]*)\?(?:.*&)?href=([^&#]+)/.exec(url);
+    const target = decodeTarget(plugin?.[2]);
+    return {
+      ...embed,
+      provider: 'facebook',
+      url: target ?? url,
+      isVideo: target !== null && plugin?.[1] === 'video.php',
+    };
   }
   if (isHost('twitter.com') || isHost('x.com')) {
-    return { type: 'embed', provider: 'twitter', url, videoId: null };
+    return { ...embed, provider: 'twitter' };
   }
-  return { type: 'embed', provider: 'other', url, videoId: null };
+  return { ...embed, provider: 'other' };
 }
 
 function decodeTarget(value: string | undefined): string | null {
@@ -463,7 +482,7 @@ class BodyBuilder {
       case 'video':
         return this.embed(tag);
       case 'embed': {
-        const node = embedFromUrl(attrs.src);
+        const node = embedFromUrl(attrs.src, attrs);
         if (node) this.block(node);
         return;
       }
@@ -509,6 +528,7 @@ class BodyBuilder {
       /<param\b[^>]*name=["']?(?:movie|src)\b[^>]*value=["']?([^"'\s>]+)/i.exec(content)?.[1];
     const node = embedFromUrl(
       tag.attrs.src ?? tag.attrs.data ?? (nested && decodeEntities(nested)),
+      tag.attrs,
     );
     if (node) this.block(node);
   }
@@ -518,7 +538,7 @@ class BodyBuilder {
     const content = this.takeContent('blockquote');
     const hrefs = [...content.matchAll(/\shref=["']([^"']+)/gi)].map((m) => decodeEntities(m[1]));
     const url = secureUrl(hrefs.find((href) => /\/status\/\d+/.test(href)) ?? hrefs.pop());
-    if (url) this.block({ type: 'embed', provider: 'twitter', url, videoId: null });
+    if (url) this.block({ ...PLAIN_EMBED, provider: 'twitter', url });
     else {
       this.pos = start;
       this.flush();

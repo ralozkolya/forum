@@ -4,7 +4,7 @@ import { Divider } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useManualRefresh } from '@/hooks/useManualRefresh';
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 import type { Category, ForumSummary } from '@/models/types';
 
 import { ForumRow } from './ForumRow';
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export function CategoryList({ query, categories, url, showSectionHeaders = true }: Props) {
+  const strings = useStrings();
   const insets = useSafeAreaInsets();
   const { refreshing, onRefresh } = useManualRefresh(query.refetch);
 

@@ -13,8 +13,8 @@ import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/
 import { TopicRow } from '@/components/TopicRow';
 import { useForumTopics, type TopicSort } from '@/hooks/useForumTopics';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
+import { useStrings } from '@/lib/i18n';
 import { openInBrowser } from '@/lib/navigation';
-import { strings } from '@/lib/strings';
 import type { ForumSummary, TopicSummary } from '@/models/types';
 
 type Row = { type: 'forum'; forum: ForumSummary } | { type: 'topic'; topic: TopicSummary };
@@ -26,6 +26,7 @@ const renderItem = ({ item }: { item: Row }) =>
 const topicRow = (topic: TopicSummary): Row => ({ type: 'topic', topic });
 
 export default function ForumScreen() {
+  const strings = useStrings();
   const params = useLocalSearchParams<{ id: string; name?: string }>();
   const id = Number(params.id);
   const [sort, setSort] = useState<TopicSort>({ key: 'last_post', direction: 'desc' });
@@ -81,6 +82,7 @@ interface TopicListProps extends Pick<ForumTopics, 'query' | 'pinned' | 'topics'
 }
 
 function TopicList({ query, subforums, pinned, topics, refresh }: TopicListProps) {
+  const strings = useStrings();
   const insets = useSafeAreaInsets();
   const { refreshing, onRefresh } = useManualRefresh(refresh);
   const { isFetchNextPageError, isFetchingNextPage, isPlaceholderData } = query;

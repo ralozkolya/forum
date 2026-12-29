@@ -3,9 +3,10 @@ import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Avatar, Text, useTheme } from 'react-native-paper';
 
+import { useDateFormat } from '@/hooks/useDateFormat';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
+import { useStrings } from '@/lib/i18n';
 import { openInBrowser, shareUrl } from '@/lib/navigation';
-import { strings } from '@/lib/strings';
 import type { Post, PostAuthor } from '@/models/types';
 
 import { OverflowMenu } from '../OverflowMenu';
@@ -28,16 +29,18 @@ function PostAvatar({ url }: { url: string | null }) {
 }
 
 function PostDate({ date }: { date: number }) {
+  const format = useDateFormat();
   const { colors } = useTheme();
   const [absolute, setAbsolute] = useState(false);
+  const exact = formatDateTime(date, format);
   return (
     <Text
       variant="labelSmall"
       style={{ color: colors.onSurfaceVariant }}
-      accessibilityLabel={formatDateTime(date)}
-      onLongPress={() => setAbsolute(!absolute)}
+      accessibilityLabel={exact}
+      onLongPress={format.relativeTimes ? () => setAbsolute(!absolute) : undefined}
     >
-      {absolute ? formatDateTime(date) : formatRelativeTime(date)}
+      {absolute || !format.relativeTimes ? exact : formatRelativeTime(date, format)}
     </Text>
   );
 }
@@ -47,6 +50,7 @@ function authorCaption({ title, group }: PostAuthor): string {
 }
 
 export const PostHeader = memo(function PostHeader({ post, url }: { post: Post; url: string }) {
+  const strings = useStrings();
   const { colors } = useTheme();
   const { author, date, number } = post;
   const caption = authorCaption(author);

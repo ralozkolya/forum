@@ -11,8 +11,8 @@ import { buildTopicItems, TopicListRow, type TopicListItem } from '@/components/
 import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/states';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { useTopicPage } from '@/hooks/useTopicPage';
+import { useStrings } from '@/lib/i18n';
 import { openInBrowser, shareUrl } from '@/lib/navigation';
-import { strings } from '@/lib/strings';
 import type { TopicPage } from '@/models/types';
 
 const keyExtractor = (item: TopicListItem) => item.key;
@@ -24,6 +24,7 @@ function parseOffset(value: string | undefined): number {
 }
 
 export default function TopicScreen() {
+  const strings = useStrings();
   const params = useLocalSearchParams<{ id: string; title?: string; offset?: string }>();
   const id = Number(params.id);
   const offset = parseOffset(params.offset);
@@ -89,6 +90,7 @@ interface PostListProps {
 }
 
 function PostList({ page, refreshing, onRefresh }: PostListProps) {
+  const strings = useStrings();
   const insets = useSafeAreaInsets();
   const items = useMemo(() => buildTopicItems(page), [page]);
   const hasPager = page.pagination.totalPages > 1;

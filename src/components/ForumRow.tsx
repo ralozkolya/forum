@@ -2,12 +2,14 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Chip, Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
-import { formatCompactNumber, formatRelativeTime } from '@/lib/format';
+import { useDateFormat } from '@/hooks/useDateFormat';
+import { formatCompactNumber, formatListTime } from '@/lib/format';
+import { useStrings } from '@/lib/i18n';
 import { openForum, openForumSummary, openTopic } from '@/lib/navigation';
-import { strings } from '@/lib/strings';
+import type { Strings } from '@/lib/strings';
 import type { ForumLastPost, ForumSummary } from '@/models/types';
 
-function countsLine({ topicCount, postCount }: ForumSummary): string {
+function countsLine({ topicCount, postCount }: ForumSummary, strings: Strings): string {
   return [
     topicCount !== null && strings.home.topics(formatCompactNumber(topicCount), topicCount),
     postCount !== null && strings.home.posts(formatCompactNumber(postCount), postCount),
@@ -17,9 +19,13 @@ function countsLine({ topicCount, postCount }: ForumSummary): string {
 }
 
 function LastPostLine({ lastPost }: { lastPost: ForumLastPost }) {
+  const strings = useStrings();
+  const format = useDateFormat();
   const { colors } = useTheme();
   const { topicId, topicTitle, author, date } = lastPost;
-  const meta = [date !== null && formatRelativeTime(date), author?.name].filter(Boolean).join(' · ');
+  const meta = [date !== null && formatListTime(date, format), author?.name]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <TouchableRipple
       accessibilityRole="button"
@@ -56,8 +62,9 @@ interface Props {
 }
 
 export const ForumRow = memo(function ForumRow({ forum, compact = false }: Props) {
+  const strings = useStrings();
   const { colors } = useTheme();
-  const counts = countsLine(forum);
+  const counts = countsLine(forum, strings);
   const secondary = { color: colors.onSurfaceVariant };
   return (
     <View style={{ backgroundColor: colors.surface }}>

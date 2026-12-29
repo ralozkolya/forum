@@ -2,8 +2,9 @@ import { memo } from 'react';
 import { View } from 'react-native';
 import { Divider, Text, useTheme } from 'react-native-paper';
 
+import { useDateFormat } from '@/hooks/useDateFormat';
 import { formatDateTime } from '@/lib/format';
-import { strings } from '@/lib/strings';
+import { useStrings } from '@/lib/i18n';
 import type { Post } from '@/models/types';
 
 import { BodyStyleContext } from '../body/bodyContext';
@@ -15,6 +16,8 @@ const COLLAPSED_SIGNATURE_HEIGHT = 54;
 const SIGNATURE_FONT_SIZE = 12;
 
 export const PostFooter = memo(function PostFooter({ post }: { post: Post }) {
+  const strings = useStrings();
+  const format = useDateFormat();
   const { colors } = useTheme();
   const { edited, signature } = post;
   return (
@@ -23,7 +26,7 @@ export const PostFooter = memo(function PostFooter({ post }: { post: Post }) {
         <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>
           {strings.topic.edited(
             edited.by,
-            edited.date === null ? null : formatDateTime(edited.date),
+            edited.date === null ? null : formatDateTime(edited.date, format),
           )}
         </Text>
       ) : null}
