@@ -1,6 +1,6 @@
 # Forum
 
-An unofficial, read-only mobile client for forum.ge, built with Expo and React Native. The site has no public API, so the app fetches its HTML pages and parses them on the device.
+An unofficial mobile client for forum.ge, built with Expo and React Native. The site has no public API, so the app fetches its HTML pages and parses them on the device.
 
 This project is not affiliated with, endorsed by, or supported by forum.ge.
 
@@ -60,3 +60,13 @@ Running the workflow by hand runs the same checks, builds the same APKs and only
 To sign with your own key, set the repository secrets `ANDROID_KEYSTORE_BASE64` (the keystore file, base64-encoded), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them the APKs are signed with the debug key from the Expo template, which is public. Android only updates an app with an APK signed by the same key, so changing the key later means uninstalling the app first.
 
 To install with [Obtainium](https://github.com/ImranR98/Obtainium), add the repository's URL as an app. It asks which APK to use when a release has several.
+
+## License
+
+Copyright (C) 2026 Nikoloz Razmadze
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+
+The pages in `fixtures/` are forum.ge's markup, kept for testing, and are not covered by this licence.
