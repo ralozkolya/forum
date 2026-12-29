@@ -85,7 +85,7 @@ describe('Forum', () => {
       return buildForumPage(
         [
           buildTopic({ id: 1, title: 'Rules', pinned: true }),
-          buildTopic({ id: 2, title: 'Normal', pageCount: 4, lastPageOffset: 45 }),
+          buildTopic({ id: 2, title: 'Normal', lastPageOffset: 45 }),
         ],
         0,
         60,
@@ -98,10 +98,10 @@ describe('Forum', () => {
     expect(screen.getByTestId('header-title')).toHaveTextContent('Cars');
     expect(screen.getByText('Pinned')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByLabelText('Open last page (4)'));
+    await fireEvent.press(screen.getByText('Normal'));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/topic/[id]',
-      params: { id: '2', title: 'Normal', offset: '45' },
+      params: { id: '2', title: 'Normal' },
     });
 
     await fireEvent(screen.getByTestId('topic-list'), 'endReached', { distanceFromEnd: 0 });

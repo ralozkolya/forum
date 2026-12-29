@@ -15,8 +15,8 @@ import type {
 
 import { parsePostBody } from './body';
 import { parseSiteDate } from './dates';
-import { detectErrorPage, unrecognisedPage } from './errorPage';
-import { parsePages } from './forum';
+import { detectErrorPage, parseFlood, unrecognisedPage } from './errorPage';
+import { parseLastPageOffset, parseUnread } from './forum';
 import { cleanText, decodeEntities, parseCount, queryId, type Dom, type Selection } from './html';
 import { parsePager, parseUser } from './shared';
 
@@ -103,12 +103,6 @@ export function parseSearchForm(html: string): SearchForm {
   };
 }
 
-/** Where the "please stand by" answer to a search leads. */
-export function parseSearchTarget(html: string): string | null {
-  const refresh = /<meta http-equiv=(['"])refresh\1 content=(['"])\d+;\s*url=(.*?)\2/i.exec(html);
-  return refresh && decodeEntities(refresh[3]);
-}
-
 /** Null for a page that is not a message of the forum. */
 export function parseSearchNotice(html: string): SearchNotice | null {
   const error = detectErrorPage(html);
@@ -116,11 +110,8 @@ export function parseSearchNotice(html: string): SearchNotice | null {
   const { kind, message } = error;
   if (kind === 'no_permission') return { kind: 'signInNeeded' };
   if (/did not find any matches/i.test(message)) return { kind: 'nothingFound' };
-  // The forum was never seen to answer this. The wording is that of IPB 1.3.
-  if (/flood control|please wait \d+ sec/i.test(message)) {
-    const seconds = /(\d+)\s*sec/i.exec(message);
-    return { kind: 'flood', seconds: seconds ? Number(seconds[1]) : null };
-  }
+  const flood = parseFlood(message);
+  if (flood) return { kind: 'flood', ...flood };
   const tooShort = /keywords were below (\d+) characters/i.exec(message);
   if (tooShort) return { kind: 'badWords', minLength: Number(tooShort[1]) };
   return { kind: 'message', text: message };
@@ -137,7 +128,8 @@ const TOPIC_COLUMNS = 8;
 
 function parseTopicResult(cells: Selection): SearchResult | null {
   const titleCell = cells.eq(2);
-  const anchor = titleCell.find('a[href*="showtopic="]').first();
+  // A link to the first unread post would stand before the title.
+  const anchor = titleCell.find('a[href*="showtopic="]:not([href*="view="])').first();
   const id = queryId(anchor.attr('href'), 'showtopic');
   if (id === null) return null;
   const statusIcon = cells.eq(0).find('img').attr('src') ?? '';
@@ -159,7 +151,9 @@ function parseTopicResult(cells: Selection): SearchResult | null {
       viewCount: parseCount(cells.eq(6).text()),
       lastPostAt: parseSiteDate(last.text()),
       lastPoster: parseUser(last),
-      ...parsePages(titleCell),
+      lastPageOffset: parseLastPageOffset(titleCell),
+      // Only members can search.
+      ...parseUnread(titleCell, statusIcon),
     },
     forum: parseForumLink(cells.eq(3)),
   };

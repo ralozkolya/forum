@@ -31,6 +31,12 @@ export function decodeEntities(text: string): string {
   });
 }
 
+/** Where a "please stand by" page leads. */
+export function parseRefreshTarget(html: string): string | null {
+  const refresh = /<meta http-equiv=(['"])refresh\1 content=(['"])\d+;\s*url=(.*?)\2/i.exec(html);
+  return refresh && decodeEntities(refresh[3]);
+}
+
 export function cleanText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }

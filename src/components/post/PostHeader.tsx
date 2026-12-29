@@ -8,12 +8,13 @@ import { IgnoringContext } from '@/hooks/useIgnoring';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { useStrings } from '@/lib/i18n';
 import { memberCaption } from '@/lib/memberCaption';
-import { openInBrowser, openProfile, openReport, shareUrl } from '@/lib/navigation';
+import { openCompose, openInBrowser, openProfile, openReport, shareUrl } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 import type { Post } from '@/models/types';
 
 import { MemberAvatar } from '../MemberAvatar';
 import { OverflowMenu, type MenuAction } from '../OverflowMenu';
+import { usePostingLink } from '../posting/PostingFab';
 import { cardStyles } from './cardStyles';
 import { IgnoreDialog } from './IgnoreDialog';
 
@@ -51,6 +52,7 @@ function PostMenu({ post, url }: { post: Post; url: string }) {
   const ignoring = use(IgnoringContext);
   const [confirming, setConfirming] = useState(false);
   const { ignored, ignoreUrl, number, reportUrl } = post;
+  const quoteLink = usePostingLink(post.quoteUrl);
   const { id, name } = post.author;
   const isOwn = member !== null && (member.id === null ? name === member.name : id === member.id);
 
@@ -61,6 +63,13 @@ function PostMenu({ post, url }: { post: Post; url: string }) {
   };
 
   const actions: MenuAction[] = [];
+  if (quoteLink) {
+    actions.push({
+      title: strings.posting.quote,
+      icon: 'format-quote-close',
+      onPress: () => openCompose(quoteLink),
+    });
+  }
   if (id) {
     actions.push({
       title: strings.profile.title,

@@ -4,8 +4,25 @@ import { ForumError } from '@/models/types';
 
 /** Starts the keys of everything the search screens request. */
 export const SEARCH_KEY = 'search';
+/** Starts the keys of the forum's forms for posting. */
+export const POSTING_KEY = 'posting';
 
-export const isSearchQuery = ({ queryKey }: Pick<Query, 'queryKey'>) => queryKey[0] === SEARCH_KEY;
+/** Whether the query may only run because someone asked for it. */
+export const runsOnlyWhenAsked = ({ queryKey }: Pick<Query, 'queryKey'>) =>
+  queryKey[0] === SEARCH_KEY || queryKey[0] === POSTING_KEY;
+
+// The network mode matters too: by default a request made offline is sent when the network returns.
+export const ONLY_WHEN_ASKED = {
+  staleTime: Infinity,
+  gcTime: Infinity,
+  retry: false,
+  retryOnMount: false,
+  refetchOnMount: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  refetchInterval: false,
+  networkMode: 'always',
+} as const;
 
 function isTransient(error: Error): boolean {
   return !(error instanceof ForumError) || error.kind === 'network' || error.kind === 'http';
@@ -22,8 +39,8 @@ export async function retryFailedQueries(client: QueryClient): Promise<void> {
       type: 'active',
       predicate: (query) =>
         query.state.status === 'error' &&
-        // A search that failed for another reason is only repeated by its own button.
-        (!isSearchQuery(query) || isBlocked(query.state.error)),
+        // One that failed for another reason is only repeated by its own button.
+        (!runsOnlyWhenAsked(query) || isBlocked(query.state.error)),
     });
   await Promise.allSettled(
     failed.map((query) => query.fetch(undefined, { meta: query.state.fetchMeta ?? undefined })),

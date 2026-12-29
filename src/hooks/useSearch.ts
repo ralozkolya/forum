@@ -2,22 +2,8 @@ import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
 import { memberSession } from '@/api/memberSession';
 import { fetchSearchForm, fetchSearchPage } from '@/api/search';
-import { SEARCH_KEY } from '@/lib/queryClient';
+import { ONLY_WHEN_ASKED, SEARCH_KEY } from '@/lib/queryClient';
 import { useStore } from '@/lib/store';
-
-// A search may only be sent because someone pressed a button, so nothing here repeats by itself.
-// The network mode matters too: by default a request made offline is sent when the network returns.
-const ONLY_WHEN_ASKED = {
-  staleTime: Infinity,
-  gcTime: Infinity,
-  retry: false,
-  retryOnMount: false,
-  refetchOnMount: false,
-  refetchOnWindowFocus: false,
-  refetchOnReconnect: false,
-  refetchInterval: false,
-  networkMode: 'always',
-} as const;
 
 // The form differs between members, who can see different forums.
 export const searchFormOptions = (memberId: number | null) =>

@@ -8,6 +8,7 @@ import type { ForumSummary, Post } from '@/models/types';
 import { getStrings } from './i18n';
 import { snackbarMessage } from './store';
 
+const POSTING_FORM = /^(?:https?:\/\/(?:[\w-]+\.)*forum\.ge\b)?[^:]*[?&;]act=post\b/i;
 const DISALLOWED_BY_ROBOTS = /[?&;](?:view=get(?:last|new)post|act=(?:print|search))\b/i;
 
 export function isAllowedUrl(url: string): boolean {
@@ -20,7 +21,10 @@ export function openTopic(id: number, options: { title?: string | null; offset?:
     params: {
       id: String(id),
       ...(options.title ? { title: options.title } : {}),
-      ...(options.offset ? { offset: String(options.offset) } : {}),
+      // Next to a post even zero is told, because the screen would otherwise ask for its page.
+      ...(options.offset || (options.postId && options.offset === 0)
+        ? { offset: String(options.offset) }
+        : {}),
       ...(options.postId ? { post: String(options.postId) } : {}),
     },
   });
@@ -61,6 +65,11 @@ export function openReport({ author, number, reportUrl }: Post) {
     pathname: '/report',
     params: { url: reportUrl, author: author.name, number: String(number) },
   });
+}
+
+/** Takes a link that the forum's own page has given the member. */
+export function openCompose(link: string) {
+  router.push({ pathname: '/compose', params: { link } });
 }
 
 export function openVerification(url: string | null) {
@@ -104,6 +113,8 @@ export function openLink(href: string) {
     case 'home':
       return router.dismissTo('/');
     default:
+      // Only the app's own buttons lead to the forum's posting forms.
+      if (POSTING_FORM.test(href)) return snackbarMessage.set(getStrings().linkFailed);
       return void openInBrowser(href);
   }
 }

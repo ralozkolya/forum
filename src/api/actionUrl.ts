@@ -1,6 +1,15 @@
+import { queryId } from '@/parsers/html';
+
 import { forumAddress } from './auth';
 
 const PARAMETERS = { ignore: ['topic'], report: ['f', 't', 'p', 'st'] };
+
+// Without the session id, which the forum adds to some links.
+const queryPairs = (url: string) =>
+  url
+    .slice(url.indexOf('?') + 1)
+    .split('&')
+    .filter((pair) => !/^s=[0-9a-f]*$/.test(pair));
 
 /**
  * The address if it is the forum's link for this action and nothing more. Links can come from
@@ -9,10 +18,44 @@ const PARAMETERS = { ignore: ['topic'], report: ['f', 't', 'p', 'st'] };
 export function actionUrl(link: string, act: keyof typeof PARAMETERS): string | null {
   const url = forumAddress(link);
   if (!url) return null;
-  const [first, ...rest] = url
-    .slice(url.indexOf('?') + 1)
-    .split('&')
-    .filter((pair) => !/^s=[0-9a-f]*$/.test(pair));
+  const [first, ...rest] = queryPairs(url);
   const allowed = new RegExp(`^(?:${PARAMETERS[act].join('|')})=\\d*$`);
   return first === `act=${act}` && rest.every((pair) => allowed.test(pair)) ? url : null;
+}
+
+/** The address if it is that of the forum's list of emoticons. */
+export function emoticonsPage(link: string): string | null {
+  const url = forumAddress(link);
+  return url && queryPairs(url).join('&') === 'act=legends&CODE=emoticons' ? url : null;
+}
+
+/** The address if it is the forum's link to the first unread post of this topic. */
+export function firstUnreadPage(link: string, topicId: number): string | null {
+  const url = forumAddress(link);
+  const expected = new RegExp(`^(?:f=\\d*&)?showtopic=${topicId}&view=getnewpost$`);
+  return url && expected.test(queryPairs(url).join('&')) ? url : null;
+}
+
+/** What one of the forum's posting forms is for. */
+export type PostingTarget = { url: string; forumId: number } & (
+  | { kind: 'reply'; topicId: number }
+  | { kind: 'quote'; topicId: number; postId: number }
+  | { kind: 'newTopic' }
+);
+
+/** Null for anything but the forum's own link to a form for a reply, a quote or a new topic. */
+export function postingTarget(link: string): PostingTarget | null {
+  const url = forumAddress(link);
+  if (!url) return null;
+  const query = queryPairs(url).join('&');
+  const id = (name: string) => queryId(`?${query}`, name) ?? 0;
+  const forumId = id('f');
+  if (/^act=Post&CODE=00&f=\d+$/.test(query)) return { url, forumId, kind: 'newTopic' };
+  if (/^act=Post&CODE=02&f=\d+&t=\d+$/.test(query)) {
+    return { url, forumId, kind: 'reply', topicId: id('t') };
+  }
+  if (/^act=Post&CODE=06&f=\d+&t=\d+&p=\d+$/.test(query)) {
+    return { url, forumId, kind: 'quote', topicId: id('t'), postId: id('p') };
+  }
+  return null;
 }

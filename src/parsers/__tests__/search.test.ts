@@ -12,7 +12,8 @@ import {
 } from '@/lib/testing/searchSite';
 import type { SearchPage } from '@/models/types';
 
-import { parseSearchForm, parseSearchNotice, parseSearchPage, parseSearchTarget } from '../search';
+import { parseRefreshTarget } from '../html';
+import { parseSearchForm, parseSearchNotice, parseSearchPage } from '../search';
 
 describe('the form', () => {
   const form = parseSearchForm(formPage());
@@ -68,9 +69,9 @@ describe('the form', () => {
 });
 
 test('the answer to a search leads to its results', () => {
-  expect(parseSearchTarget(waitPage())).toBe(RESULTS_URL);
-  expect(parseSearchTarget(waitPage().replace(/&(?=CODE)/g, '&amp;'))).toBe(RESULTS_URL);
-  expect(parseSearchTarget(nothingFoundPage())).toBeNull();
+  expect(parseRefreshTarget(waitPage())).toBe(RESULTS_URL);
+  expect(parseRefreshTarget(waitPage().replace(/&(?=CODE)/g, '&amp;'))).toBe(RESULTS_URL);
+  expect(parseRefreshTarget(nothingFoundPage())).toBeNull();
 });
 
 test.each([
@@ -115,8 +116,9 @@ describe('topic results', () => {
         viewCount: 1200,
         lastPostAt: Date.UTC(2026, 11, 27, 20, 35),
         lastPoster: { id: 9000554, name: 'user554' },
-        pageCount: 15,
         lastPageOffset: 210,
+        unread: false,
+        firstUnreadUrl: null,
       },
     });
   });
@@ -132,6 +134,19 @@ describe('topic results', () => {
     ]);
     expect(topics.map((topic) => topic?.poll)).toEqual([false, false, false, true, false]);
     expect(topics.map((topic) => topic?.locked)).toEqual([false, false, false, false, true]);
+  });
+
+  test('tell unread topics as the lists of topics do', () => {
+    const link = 'https://forum.ge/?showtopic=900001001&amp;view=getnewpost';
+    const html = topicsPage()
+      .replace('f_hot_no.gif', 'f_hot.gif')
+      .replace(/(?=<a href='[^']*showtopic=900001001)/, `<a href='${link}'><img src='newpost.gif'></a> `);
+    const topics = topicsOf(parseSearchPage(html, 0)).map((result) => result?.topic);
+    expect(topics.map((topic) => topic?.unread)).toEqual([true, false, false, false, false]);
+    expect(topics[0]).toMatchObject({
+      title: 'ველოსიპედი',
+      firstUnreadUrl: 'https://forum.ge/?showtopic=900001001&view=getnewpost',
+    });
   });
 
   test('tell the pages and their address', () => {

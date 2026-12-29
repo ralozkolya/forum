@@ -19,6 +19,14 @@ export function detectErrorPage(html: string, url: string | null = null): ForumE
   return new ForumError(kindOf(message), message || 'The forum returned an error page', url);
 }
 
+/** Whether a message says to wait, and for how many seconds if it tells. */
+export function parseFlood(message: string): { seconds: number | null } | null {
+  // The forum was never seen to answer this. The wording is that of IPB 1.3.
+  if (!/flood control|please wait \d+ sec/i.test(message)) return null;
+  const seconds = /(\d+)\s*sec/i.exec(message);
+  return { seconds: seconds ? Number(seconds[1]) : null };
+}
+
 export function unrecognisedPage(html: string, what: string): ForumError {
   return detectErrorPage(html) ?? new ForumError('parse', `Could not recognise the ${what} page`);
 }

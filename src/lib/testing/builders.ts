@@ -52,8 +52,9 @@ export const buildTopic = (overrides: Partial<TopicSummary> = {}): TopicSummary 
   viewCount: 12_431,
   lastPostAt: null,
   lastPoster: null,
-  pageCount: 1,
   lastPageOffset: 0,
+  unread: false,
+  firstUnreadUrl: null,
   ...overrides,
 });
 
@@ -73,6 +74,7 @@ export const buildForumPage = (
     currentPage: offset / 40 + 1,
     totalPages: Math.max(1, Math.ceil(totalItems / 40)),
   },
+  newTopicUrl: null,
 });
 
 export const buildPost = (overrides: Partial<Post> = {}): Post => ({
@@ -93,6 +95,7 @@ export const buildPost = (overrides: Partial<Post> = {}): Post => ({
   edited: null,
   ignoreUrl: null,
   reportUrl: null,
+  quoteUrl: null,
   ignored: false,
   ...overrides,
 });
@@ -109,6 +112,7 @@ export const buildTopicPage = (posts: Post[], offset = 0, totalItems = posts.len
     currentPage: offset / 15 + 1,
     totalPages: Math.max(1, Math.ceil(totalItems / 15)),
   },
+  replyUrl: null,
 });
 
 // Only what every member has.

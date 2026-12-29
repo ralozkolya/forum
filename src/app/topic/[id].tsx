@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { ProgressBar } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { OverflowMenu } from '@/components/OverflowMenu';
 import { Pager } from '@/components/Pager';
 import { RevealContext } from '@/components/post/HiddenPost';
 import { buildTopicItems, TopicListRow, type TopicListItem } from '@/components/post/TopicListRow';
+import { FAB_SPACE, PostingFab, usePostingLink } from '@/components/posting/PostingFab';
 import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/states';
 import { IgnoringContext, useIgnoring } from '@/hooks/useIgnoring';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
@@ -39,7 +40,7 @@ export default function TopicScreen() {
   const offset = parseOffset(params.offset);
   // Zero, like for the offset, is what anything but a number becomes.
   const postId = parseOffset(params.post) || null;
-  const query = useTopicPage(id, offset, postId);
+  const query = useTopicPage(id, params.offset === undefined ? null : offset, postId);
   const { data, error, isPlaceholderData } = query;
   const voting = usePollVoting(id, data);
   const ignoring = useIgnoring();
@@ -82,7 +83,8 @@ export default function TopicScreen() {
             <IgnoringContext value={ignoring}>
               <PostList
                 // Remounting puts the new page at its top without scrolling through the old one.
-                key={data.pagination.offset}
+                // The same goes for a post to open it at, once the page has it.
+                key={`${data.pagination.offset}-${data.posts.some(({ id }) => id === postId) ? postId : ''}`}
                 page={data}
                 postId={postId}
                 refreshing={refreshing}
@@ -119,27 +121,39 @@ function PostList({ page, postId, refreshing, onRefresh }: PostListProps) {
   );
   if (stillIgnored.length < revealed.length) setRevealed(stillIgnored);
   const items = useMemo(() => buildTopicItems(page, revealed), [page, revealed]);
-  const hasPager = page.pagination.totalPages > 1;
+  const replyLink = usePostingLink(page.replyUrl);
+  // The pager below the list takes care of it.
+  const bottomInset = page.pagination.totalPages > 1 ? 0 : insets.bottom;
   // A post's first row, whatever it is: the author hidden by the member has another one.
   const scrolling = useScrollToItem<TopicListItem>(
     postId === null ? 0 : items.findIndex(({ key }) => key.startsWith(`${postId}-`)),
   );
   return (
     <RevealContext value={(id) => setRevealed([...revealed, id])}>
-      <FlatList
-        {...scrolling}
-        testID="post-list"
-        style={{ flex: 1 }}
-        data={items}
-        keyExtractor={keyExtractor}
-        renderItem={renderItem}
-        windowSize={11}
-        ListFooterComponent={
-          page.posts.length === 0 ? <EmptyState message={strings.topic.empty} /> : undefined
-        }
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ paddingBottom: 8 + (hasPager ? 0 : insets.bottom) }}
-      />
+      <View style={{ flex: 1 }}>
+        <FlatList
+          {...scrolling}
+          testID="post-list"
+          style={{ flex: 1 }}
+          data={items}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          windowSize={11}
+          ListFooterComponent={
+            page.posts.length === 0 ? <EmptyState message={strings.topic.empty} /> : undefined
+          }
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          contentContainerStyle={{ paddingBottom: (replyLink ? FAB_SPACE : 8) + bottomInset }}
+        />
+        {replyLink ? (
+          <PostingFab
+            link={replyLink}
+            label={strings.posting.reply}
+            icon="reply"
+            bottomInset={bottomInset}
+          />
+        ) : null}
+      </View>
     </RevealContext>
   );
 }

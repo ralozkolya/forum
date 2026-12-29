@@ -46,27 +46,44 @@ async function isBrowserCheck(response: Response): Promise<boolean> {
 interface PageRequest {
   body?: string;
   credentials?: RequestCredentials;
-  /** Answers with the address the page redirects to, or an empty string when it does not. */
+  /** Answers with the address the page redirects to, without going there, and does not refuse it. */
   readRedirect?: boolean;
+}
+
+export interface PageAnswer {
+  /** Null when the page does not redirect. */
+  redirect: string | null;
+  html: string;
 }
 
 /** Sends a POST when given a form-encoded body. No error thrown here contains the body. */
 export const fetchPage = (url: string, signal?: AbortSignal, body?: string): Promise<string> =>
-  request(url, signal, { body });
+  requestPage(url, signal, { body });
+
+/** Sends a form once. The answer may be a redirect, which is not followed. */
+export const sendForm = (url: string, body: string): Promise<PageAnswer> =>
+  request(url, undefined, { body, readRedirect: true });
 
 /** The page as a guest sees it. The session's cookies are neither sent nor changed. */
 export const fetchPageAsGuest = (url: string, signal?: AbortSignal): Promise<string> =>
-  request(url, signal, { credentials: 'omit' });
+  requestPage(url, signal, { credentials: 'omit' });
+
+/** A page that may be a redirect, which is not followed. */
+export const fetchUnfollowed = (url: string, signal?: AbortSignal): Promise<PageAnswer> =>
+  request(url, signal, { readRedirect: true });
 
 /** Where a page redirects to, without going there, or null when it does not redirect. */
 export const fetchRedirect = async (url: string, signal?: AbortSignal): Promise<string | null> =>
-  (await request(url, signal, { readRedirect: true })) || null;
+  (await fetchUnfollowed(url, signal)).redirect;
+
+const requestPage = async (url: string, signal: AbortSignal | undefined, page: PageRequest) =>
+  (await request(url, signal, page)).html;
 
 async function request(
   url: string,
   signal: AbortSignal | undefined,
   { body, credentials, readRedirect }: PageRequest,
-): Promise<string> {
+): Promise<PageAnswer> {
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
@@ -103,8 +120,8 @@ async function request(
         recentlyVerified,
       );
     }
-    if (readRedirect && (response.ok || (response.status >= 300 && response.status < 400))) {
-      return response.headers.get('location') ?? '';
+    if (readRedirect && response.status >= 300 && response.status < 400) {
+      return { redirect: response.headers.get('location') || null, html: '' };
     }
     if (!response.ok) {
       throw new ForumError('http', `The forum answered with status ${response.status}`, url);
@@ -112,7 +129,7 @@ async function request(
     if (response.url && !isSamePage(url, response.url)) {
       throw new ForumError('http', 'The forum redirected to a different page', url);
     }
-    return await response.text();
+    return { redirect: null, html: await response.text() };
   } catch (error) {
     // A caller's own cancellation is not a failure to report.
     if (error instanceof ForumError || signal?.aborted) throw error;

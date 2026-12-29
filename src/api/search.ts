@@ -6,12 +6,8 @@ import {
   type SearchPage,
   type SearchQuery,
 } from '@/models/types';
-import {
-  parseSearchForm,
-  parseSearchNotice,
-  parseSearchPage,
-  parseSearchTarget,
-} from '@/parsers/search';
+import { parseRefreshTarget } from '@/parsers/html';
+import { parseSearchForm, parseSearchNotice, parseSearchPage } from '@/parsers/search';
 
 import { encodeForm, forumAddress, unfinished, type Unfinished } from './auth';
 import { fetchPage } from './client';
@@ -97,7 +93,7 @@ export async function sendSearch(
   if (!action || searchProblem(query)) return { kind: 'failed' };
   try {
     const answer = await load(action, signal, encodeForm(searchFields(form, query)));
-    const target = parseSearchTarget(answer);
+    const target = parseRefreshTarget(answer);
     if (target === null) return parseSearchNotice(answer) ?? { kind: 'failed' };
     const url = resultsAddress(target);
     const searchId = searchIdOf(url);

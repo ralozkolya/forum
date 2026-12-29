@@ -33,12 +33,12 @@ test.each([
   }
 });
 
-test('page counts match the page links the site prints', () => {
+test('the last page is the last one the site links to', () => {
   const html = fixture('forum/f28-p1.html');
   for (const topic of parseForum(html, 0).topics) {
     const row = html.slice(html.indexOf(`Topic Entry ${topic.id} -->`)).split('<!-- End')[0];
     const starts = idsIn(row, /&amp;st=(\d+)'/g);
-    expect(topic.pageCount).toBe(starts.length ? Math.max(...starts) / 15 + 1 : 1);
+    expect(topic.lastPageOffset).toBe(Math.max(0, ...starts));
   }
 });
 
@@ -47,7 +47,7 @@ test("page links follow the member's own page size", () => {
     const offset = Math.floor(Number(start) / 30) * 30;
     return `&amp;st=${offset}'>${dots}${offset / 30 + 1} `;
   });
-  expect(parseForum(html, 0).topics[0]).toMatchObject({ pageCount: 29, lastPageOffset: 840 });
+  expect(parseForum(html, 0).topics[0]).toMatchObject({ lastPageOffset: 840 });
 });
 
 test('the list a member sees has the same rows', () => {
@@ -79,8 +79,9 @@ test('reads one pinned topic completely', () => {
     viewCount: 255898,
     lastPostAt: Date.parse('2026-06-05T09:54:00Z'),
     lastPoster: { id: 9000063, name: 'user63' },
-    pageCount: 58,
     lastPageOffset: 855,
+    unread: false,
+    firstUnreadUrl: null,
   });
 });
 
@@ -121,11 +122,70 @@ test('moved rows point at their new forum', () => {
   const moved = (name: string) =>
     page(name)
       .topics.filter((t) => t.movedToForumId !== null)
-      .map((t) => [t.id, t.movedToForumId, t.replyCount, t.viewCount, t.pageCount]);
+      .map((t) => [t.id, t.movedToForumId, t.replyCount, t.viewCount]);
   expect(moved('f28-p1')).toHaveLength(2);
-  expect(moved('f28-p1')[0]).toEqual([900000076, 45, null, null, 1]);
+  expect(moved('f28-p1')[0]).toEqual([900000076, 45, null, null]);
   expect(moved('f28-sort-title')).toHaveLength(3);
-  expect(moved('f29-p2')).toEqual([[900000189, 25, null, null, 1]]);
+  expect(moved('f29-p2')).toEqual([[900000189, 25, null, null]]);
+});
+
+describe('unread topics', () => {
+  const html = fixture('member/forum-unread.html');
+  const unreadIn = (text: string) => parseForum(text, 0).topics.filter((topic) => topic.unread);
+  const firstUnreadLink = (id: number) => `https://forum.ge/?f=29&showtopic=${id}&view=getnewpost`;
+  const FIRST = 900001014;
+  const rowOf = (id: number) =>
+    html.slice(html.indexOf(`Topic Entry ${id} -->`)).split('<!-- End')[0];
+  // The status icon comes first in a row.
+  const withIcon = (row: string, icon: string) => row.replace(/f_\w+(?=\.gif)/, icon);
+  const withoutLink = (row: string) => row.replace(/<a href='[^']*view=getnewpost'>.*?<\/a>/, '');
+  const change = (row: string) => html.replace(rowOf(FIRST), () => row);
+
+  test('are those with the icon and the link of new posts', () => {
+    const { topics } = parseForum(html, 0);
+    expect(topics).toHaveLength(40);
+    expect(unreadIn(html).map(({ id, title, firstUnreadUrl }) => [id, title !== '', firstUnreadUrl])).toEqual(
+      [900001014, 900001015, 900001016].map((id) => [id, true, firstUnreadLink(id)]),
+    );
+    expect(topics.filter((topic) => topic.pinned)).toHaveLength(7);
+    expect(topics.some((topic) => topic.locked && !topic.unread)).toBe(true);
+  });
+
+  test.each([
+    ['f_norm', true],
+    ['f_norm_no', false],
+    ['f_hot', true],
+    ['f_hot_no', false],
+    ['f_poll', true],
+    ['f_poll_no', false],
+    ['f_closed', false],
+    ['f_moved', false],
+  ])('a row with only the icon %s: %s', (icon, unread) => {
+    const topics = parseForum(change(withIcon(withoutLink(rowOf(FIRST)), icon)), 0).topics;
+    expect(topics.find(({ id }) => id === FIRST)).toMatchObject({ unread, firstUnreadUrl: null });
+  });
+
+  test('a closed topic is unread when the forum links to its first unread post', () => {
+    expect(unreadIn(change(withIcon(rowOf(FIRST), 'f_closed')))[0]).toMatchObject({
+      id: FIRST,
+      locked: true,
+      firstUnreadUrl: firstUnreadLink(FIRST),
+    });
+  });
+
+  test('moved, closed and read topics of a member are not unread', () => {
+    const { topics } = parseForum(fixture('member/forum.html'), 0);
+    expect(topics.some((topic) => topic.movedToForumId !== null)).toBe(true);
+    expect(topics.some((topic) => topic.locked)).toBe(true);
+    expect(topics.some((topic) => topic.unread)).toBe(false);
+  });
+
+  test('a guest has none, though the polls have the icon of unread ones', () => {
+    const guest = fixture('forum/f29-p1.html');
+    expect(parseForum(guest, 0).topics.filter((topic) => topic.poll)).toHaveLength(1);
+    expect(guest.match(/f_poll\.gif/g)).toHaveLength(2);
+    expect(unreadIn(guest)).toEqual([]);
+  });
 });
 
 test('subforum blocks', () => {

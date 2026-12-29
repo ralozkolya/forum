@@ -69,6 +69,8 @@ async function start(options?: { signedIn: boolean }) {
 async function openSignIn() {
   await start();
   await fireEvent.press(screen.getByText('Sign in', hidden));
+  // The form comes two frames after its screen.
+  await screen.findByTestId('sign-in-username');
 }
 
 async function fill(name: string, secret: string) {

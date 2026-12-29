@@ -28,6 +28,29 @@ function useFocusEffect(effect: () => void | (() => void)) {
   useEffect(() => (isFocused ? effect() : undefined), [effect, isFocused]);
 }
 
+type LeaveHandler = (event: { repeat: () => void }) => void;
+
+let onLeave: LeaveHandler | null = null;
+
+function usePreventRemove(prevent: boolean, handler: LeaveHandler) {
+  useEffect(() => {
+    onLeave = prevent ? handler : null;
+    return () => {
+      onLeave = null;
+    };
+  }, [prevent, handler]);
+  return () => {
+    onLeave = null;
+  };
+}
+
+/** The back button. Goes back unless the screen holds it up. */
+export function pressBack() {
+  const { back } = mockRouter.router;
+  if (onLeave) onLeave({ repeat: back });
+  else back();
+}
+
 interface ScreenProps {
   options: { title?: string; headerRight?: () => ReactNode };
 }
@@ -43,6 +66,7 @@ export const mockRouter = {
     setParams: jest.fn((next: Params) => setRouteParams({ ...params, ...next })),
   },
   useFocusEffect,
+  usePreventRemove,
   useLocalSearchParams: () => useSyncExternalStore(subscribe, () => params),
   Stack: {
     Screen: ({ options }: ScreenProps) => (

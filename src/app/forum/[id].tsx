@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { forumUrl } from '@/api';
 import { ForumRow } from '@/components/ForumRow';
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { FAB_SPACE, PostingFab, usePostingLink } from '@/components/posting/PostingFab';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SortMenu } from '@/components/SortMenu';
 import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/states';
@@ -66,6 +67,7 @@ export default function ForumScreen() {
           pinned={pinned}
           topics={topics}
           refresh={refresh}
+          newTopicUrl={firstPage.newTopicUrl}
         />
       ) : query.error ? (
         <ErrorState
@@ -84,11 +86,20 @@ type ForumTopics = ReturnType<typeof useForumTopics>;
 
 interface TopicListProps extends Pick<ForumTopics, 'query' | 'pinned' | 'topics' | 'refresh'> {
   subforums: ForumSummary[];
+  newTopicUrl: string | null;
 }
 
-function TopicList({ query, subforums, pinned, topics, refresh }: TopicListProps) {
+function TopicList({
+  query,
+  subforums,
+  pinned,
+  topics,
+  refresh,
+  newTopicUrl,
+}: TopicListProps) {
   const strings = useStrings();
   const insets = useSafeAreaInsets();
+  const newTopicLink = usePostingLink(newTopicUrl);
   const { refreshing, onRefresh } = useManualRefresh(refresh);
   const { isFetchNextPageError, isFetchingNextPage, isPlaceholderData } = query;
 
@@ -147,8 +158,19 @@ function TopicList({ query, subforums, pinned, topics, refresh }: TopicListProps
           )
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingBottom: insets.bottom + (newTopicLink ? FAB_SPACE : 0),
+        }}
       />
+      {newTopicLink ? (
+        <PostingFab
+          link={newTopicLink}
+          label={strings.posting.newTopic}
+          icon="plus"
+          bottomInset={insets.bottom}
+        />
+      ) : null}
     </>
   );
 }

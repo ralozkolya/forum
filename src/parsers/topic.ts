@@ -16,7 +16,7 @@ import { POSTS_PER_PAGE } from './constants';
 import { parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
 import { cleanText, decodeEntities, htmlToText, parseCount, queryId, type Dom } from './html';
-import { parseAvatarUrl, parseBreadcrumbs, parsePager } from './shared';
+import { parseAvatarUrl, parseBreadcrumbs, parsePager, parsePostingLink } from './shared';
 
 const CHOICE = 'input[type="radio"][name="poll_vote"]';
 
@@ -113,7 +113,13 @@ function parseActionUrl(footer: string, act: string): string | null {
   return link && decodeEntities(link[2]);
 }
 
-function parsePost(id: number, chunk: string, number: number, ignoredIds: Set<number>): Post {
+function parsePost(
+  id: number,
+  chunk: string,
+  number: number,
+  ignoredIds: Set<number>,
+  canReply: boolean,
+): Post {
   const marker = /<!-- THE POST \d+ -->/.exec(chunk);
   const header = marker ? chunk.slice(0, marker.index) : chunk;
   const bodyStart = marker ? marker.index + marker[0].length : chunk.length;
@@ -130,6 +136,8 @@ function parsePost(id: number, chunk: string, number: number, ignoredIds: Set<nu
     ...parsePostBody(chunk.slice(bodyStart, bodyEnd < 0 ? undefined : bodyEnd)),
     ignoreUrl: parseActionUrl(footer, 'ignore'),
     reportUrl: parseActionUrl(footer, 'report'),
+    // A closed topic has these links too, but they only lead to a refusal.
+    quoteUrl: canReply ? parsePostingLink(footer, 'quote') : null,
     ignored: author.id !== null && ignoredIds.has(author.id),
   };
 }
@@ -142,10 +150,11 @@ export function parseTopic(html: string, requestedOffset: number): TopicPage {
   if (parts.length < 3 || !topic) throw unrecognisedPage(html, 'topic');
 
   const ignoredIds = parseIgnoredIds(top);
+  const replyUrl = parsePostingLink(top, 'reply');
   const posts: Post[] = [];
   for (let i = 1; i < parts.length; i += 2) {
     const number = requestedOffset + posts.length + 1;
-    posts.push(parsePost(Number(parts[i]), parts[i + 1], number, ignoredIds));
+    posts.push(parsePost(Number(parts[i]), parts[i + 1], number, ignoredIds, replyUrl !== null));
   }
 
   const breadcrumbs = parseBreadcrumbs(load(top));
@@ -170,5 +179,6 @@ export function parseTopic(html: string, requestedOffset: number): TopicPage {
         pager?.currentPage ?? Math.min(totalPages, Math.floor(requestedOffset / perPage) + 1),
       totalPages,
     },
+    replyUrl,
   };
 }

@@ -39,6 +39,26 @@ test('a profile opened by name passes the name on', () => {
   });
 });
 
+// Only the app's own buttons lead to the forms, and so does nothing that a post contains.
+test.each([
+  'https://forum.ge/?act=Post&amp;CODE=02&amp;f=28&amp;t=5',
+  'https://forum.ge/index.php?s=0123456789abcdef0123456789abcdef&act=Post&CODE=00&f=28',
+  'https://forum.ge/?act=Post&CODE=08&f=28&t=5&p=6',
+])('a posting link in a post opens nothing: %s', async (href) => {
+  jest.clearAllMocks();
+  snackbarMessage.set(null);
+  await openLink(href);
+  expect(router.push).not.toHaveBeenCalled();
+  expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+  expect(snackbarMessage.get()).not.toBeNull();
+});
+
+test('the same address on another site is a link like any other', async () => {
+  jest.clearAllMocks();
+  await openLink('https://example.com/?act=Post&CODE=02');
+  expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1);
+});
+
 // Only the search screens may ask the forum to search.
 test.each([
   'https://forum.ge/?act=Search',
@@ -51,4 +71,10 @@ test.each([
   expect(router.push).not.toHaveBeenCalled();
   expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   expect(snackbarMessage.get()).not.toBeNull();
+});
+
+test('a link in a post to the first unread post only opens the topic', async () => {
+  await openLink('https://forum.ge/?showtopic=7&view=getnewpost');
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: '/topic/[id]', params: { id: '7' } });
+  expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
 });

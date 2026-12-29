@@ -2,7 +2,15 @@ import type { Breadcrumb, ForumRef, ForumSummary, UserRef } from '@/models/types
 
 import { REDIRECT_FORUMS } from './constants';
 import { parseSiteDate } from './dates';
-import { cleanText, htmlToText, parseCount, queryId, type Dom, type Selection } from './html';
+import {
+  cleanText,
+  decodeEntities,
+  htmlToText,
+  parseCount,
+  queryId,
+  type Dom,
+  type Selection,
+} from './html';
 import { secureUrl } from './url';
 
 export function parseUser(scope: Selection): UserRef | null {
@@ -109,4 +117,14 @@ export function parsePager(html: string): Pager | null {
     perPage: Number(jump[2]),
     currentPage: current ? Number(current[1]) : null,
   };
+}
+
+const POSTING_CODES = { newTopic: '00', reply: '02', quote: '06' };
+
+/** The first link to one of the forum's posting forms. */
+export function parsePostingLink(html: string, kind: keyof typeof POSTING_CODES): string | null {
+  const link = new RegExp(
+    `<a href=(['"])([^'"]*[?&;]act=Post&(?:amp;)?CODE=${POSTING_CODES[kind]}&[^'"]*)\\1`,
+  ).exec(html);
+  return link && decodeEntities(link[2]);
 }

@@ -81,8 +81,11 @@ export interface TopicSummary {
   viewCount: number | null;
   lastPostAt: Timestamp | null;
   lastPoster: UserRef | null;
-  pageCount: number;
   lastPageOffset: number;
+  /** Whether the signed-in member has not seen its latest posts. Never for guests. */
+  unread: boolean;
+  /** The forum's own link to the first unread post, if the row has one. */
+  firstUnreadUrl: string | null;
 }
 
 export type TopicSortKey =
@@ -108,6 +111,8 @@ export interface ForumPage {
   subforums: ForumSummary[];
   topics: TopicSummary[];
   pagination: Pagination;
+  /** Null when the forum takes no new topics. Guests get the link too, but not the form. */
+  newTopicUrl: string | null;
 }
 
 export interface TextMarks {
@@ -186,6 +191,8 @@ export interface Post {
   /** The forum gives these two links to members only. */
   ignoreUrl: string | null;
   reportUrl: string | null;
+  /** Null when the topic takes no replies. Guests get the link too, but not the form. */
+  quoteUrl: string | null;
   /** Whether the member ignores the author. The post is on the page all the same. */
   ignored: boolean;
 }
@@ -216,6 +223,43 @@ export interface ReportForm {
   /** The name of the field for the member's text. */
   messageField: string;
   maxLength: number | null;
+}
+
+export interface PostingField {
+  name: string;
+  /** What the forum has filled in. */
+  value: string;
+  maxLength: number | null;
+}
+
+/** An emoticon the forum offers, as the code that stands for it and its image. */
+export interface Emoticon {
+  code: string;
+  url: string;
+}
+
+/** The forum's form for a reply or a new topic. */
+export interface PostingForm {
+  action: string;
+  /** What the form sends besides the member's text and the button. */
+  fields: FormField[];
+  /** What each button adds to the form when it is pressed. */
+  submit: FormField;
+  preview: FormField | null;
+  /** The title of the topic or, for a new one, the name of the forum. */
+  subject: string;
+  message: PostingField;
+  /** The quoted post, which the forum puts above the text by itself. */
+  quote: PostingField | null;
+  /** Only in the form for a new topic. */
+  title: PostingField | null;
+  description: PostingField | null;
+  /** The BBCode tags that the form has buttons for, in capitals. */
+  tags: string[];
+  /** Only some of the forum's. */
+  emoticons: Emoticon[];
+  /** The page with all of them. */
+  emoticonsUrl: string | null;
 }
 
 export interface VoteForm {
@@ -252,6 +296,8 @@ export interface TopicPage {
   poll: Poll | null;
   posts: Post[];
   pagination: Pagination;
+  /** Null when the topic is closed. Guests get the link too, but not the form. */
+  replyUrl: string | null;
 }
 
 export interface SearchOption {

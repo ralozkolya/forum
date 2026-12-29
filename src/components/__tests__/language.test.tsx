@@ -23,14 +23,13 @@ beforeEach(() => setRouteParams({ id: '5' }));
 test('a forum in Georgian', async () => {
   await settings.set('language', 'ka');
   mockForum.mockResolvedValue(
-    buildForumPage([buildTopic({ title: 'Rules', pinned: true, pageCount: 4 }), buildTopic({ id: 2 })]),
+    buildForumPage([buildTopic({ title: 'Rules', pinned: true }), buildTopic({ id: 2 })]),
   );
   await renderWithProviders(<ForumScreen />);
   expect(await screen.findByText('Rules')).toBeOnTheScreen();
   expect(screen.getByText('მიმაგრებული')).toBeOnTheScreen();
   expect(screen.getAllByText('ავტორი: starter')).toHaveLength(2);
   expect(screen.getAllByLabelText('3 პასუხი')).toHaveLength(2);
-  expect(screen.getByLabelText('ბოლო გვერდის გახსნა (4)')).toBeOnTheScreen();
 });
 
 test('an error in Georgian', async () => {

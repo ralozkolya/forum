@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FORGOT_PASSWORD_URL, REGISTER_URL, type Credentials } from '@/api/auth';
 import { browserSession } from '@/api/session';
+import { useLaidOutOnWindow } from '@/hooks/useLaidOutOnWindow';
 import { signInAndReload } from '@/lib/auth';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser, openVerification } from '@/lib/navigation';
@@ -23,6 +24,7 @@ export default function SignInScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const fieldsShown = useLaidOutOnWindow();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [passwordShown, setPasswordShown] = useState(false);
@@ -90,79 +92,81 @@ export default function SignInScreen() {
   return (
     <>
       <Stack.Screen options={{ title: strings.auth.signIn }} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}
-      >
-        <TextInput
-          mode="outlined"
-          testID="sign-in-username"
-          label={strings.auth.username}
-          value={username}
-          onChangeText={setUsername}
-          editable={!submitting}
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          autoComplete="username"
-          textContentType="username"
-          importantForAutofill="yes"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => passwordInput.current?.focus()}
-        />
-        <TextInput
-          ref={passwordInput}
-          mode="outlined"
-          testID="sign-in-password"
-          label={strings.auth.password}
-          value={password}
-          onChangeText={setPassword}
-          editable={!submitting}
-          secureTextEntry={!passwordShown}
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          autoComplete="current-password"
-          textContentType="password"
-          importantForAutofill="yes"
-          returnKeyType="done"
-          onSubmitEditing={submit}
-          right={
-            <TextInput.Icon
-              icon={passwordShown ? 'eye-off' : 'eye'}
-              accessibilityLabel={
-                passwordShown ? strings.auth.hidePassword : strings.auth.showPassword
-              }
-              forceTextInputFocus={false}
-              onPress={() => setPasswordShown(!passwordShown)}
-            />
-          }
-        />
-        {message ? (
-          <Text
-            variant="bodyMedium"
-            accessibilityLiveRegion="polite"
-            style={{ color: colors.error }}
-          >
-            {message}
+      {fieldsShown ? (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}
+        >
+          <TextInput
+            mode="outlined"
+            testID="sign-in-username"
+            label={strings.auth.username}
+            value={username}
+            onChangeText={setUsername}
+            editable={!submitting}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="username"
+            textContentType="username"
+            importantForAutofill="yes"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordInput.current?.focus()}
+          />
+          <TextInput
+            ref={passwordInput}
+            mode="outlined"
+            testID="sign-in-password"
+            label={strings.auth.password}
+            value={password}
+            onChangeText={setPassword}
+            editable={!submitting}
+            secureTextEntry={!passwordShown}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="current-password"
+            textContentType="password"
+            importantForAutofill="yes"
+            returnKeyType="done"
+            onSubmitEditing={submit}
+            right={
+              <TextInput.Icon
+                icon={passwordShown ? 'eye-off' : 'eye'}
+                accessibilityLabel={
+                  passwordShown ? strings.auth.hidePassword : strings.auth.showPassword
+                }
+                forceTextInputFocus={false}
+                onPress={() => setPasswordShown(!passwordShown)}
+              />
+            }
+          />
+          {message ? (
+            <Text
+              variant="bodyMedium"
+              accessibilityLiveRegion="polite"
+              style={{ color: colors.error }}
+            >
+              {message}
+            </Text>
+          ) : null}
+          <Button mode="contained" disabled={!canSubmit} loading={submitting} onPress={submit}>
+            {strings.auth.signIn}
+          </Button>
+          <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+            {strings.auth.note}
           </Text>
-        ) : null}
-        <Button mode="contained" disabled={!canSubmit} loading={submitting} onPress={submit}>
-          {strings.auth.signIn}
-        </Button>
-        <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-          {strings.auth.note}
-        </Text>
-        <View style={styles.links}>
-          <Button icon="open-in-new" onPress={() => void openInBrowser(FORGOT_PASSWORD_URL)}>
-            {strings.auth.forgotPassword}
-          </Button>
-          <Button icon="open-in-new" onPress={() => void openInBrowser(REGISTER_URL)}>
-            {strings.auth.register}
-          </Button>
-        </View>
-      </ScrollView>
+          <View style={styles.links}>
+            <Button icon="open-in-new" onPress={() => void openInBrowser(FORGOT_PASSWORD_URL)}>
+              {strings.auth.forgotPassword}
+            </Button>
+            <Button icon="open-in-new" onPress={() => void openInBrowser(REGISTER_URL)}>
+              {strings.auth.register}
+            </Button>
+          </View>
+        </ScrollView>
+      ) : null}
     </>
   );
 }
