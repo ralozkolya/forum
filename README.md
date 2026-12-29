@@ -41,3 +41,18 @@ A newly saved page contains personal data of real people. Scrub it before you co
 1. Save the page as `fixtures/<home|forum|topic>/<name>.html`.
 2. Run `npm run scrub-fixtures`. It rewrites new pages in place and leaves pages that are already scrubbed alone.
 3. Read the diff before you commit. The script only knows the markup it has seen, and it keeps dates, view counts and reply counts.
+
+## Release
+
+Pushing a tag such as `v1.2.3` runs the `Release APKs` workflow. It builds one APK per CPU architecture and a universal one, and publishes them as a GitHub release. The tag sets the app's version: `v1.2.3` becomes version name `1.2.3` and version code `1002003`.
+
+```bash
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+Running the workflow by hand builds the same APKs and only attaches them to the run.
+
+To sign with your own key, set the repository secrets `ANDROID_KEYSTORE_BASE64` (the keystore file, base64-encoded), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them the APKs are signed with the debug key from the Expo template, which is public. Android only updates an app with an APK signed by the same key, so changing the key later means uninstalling the app first.
+
+To install with [Obtainium](https://github.com/ImranR98/Obtainium), add the repository's URL as an app. It asks which APK to use when a release has several.
