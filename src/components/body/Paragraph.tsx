@@ -1,5 +1,5 @@
 import { use, useState } from 'react';
-import { Image, Text as NativeText, type TextStyle } from 'react-native';
+import { Image, Text as NativeText, useWindowDimensions, type TextStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
 import { readableColor } from '@/lib/color';
@@ -9,6 +9,13 @@ import type { InlineNode, TextMarks } from '@/models/types';
 import { BodyStyleContext } from './bodyContext';
 
 const LINE_HEIGHT = 1.45;
+// An inline image that rises above the text's ascent makes Android take the excess out of the
+// line's descent, which clips the letter bottoms on a paragraph's last line. The image is in dp
+// and the text in sp, so the size has to follow the font scale as well.
+const EMOTICON_EM = 1.1;
+// Android sits an inline image on the baseline. Moved down, it is centred on the letters; it
+// has to stay within the line's descent, which is about 0.29em.
+const EMOTICON_DROP_EM = 0.2;
 
 function markStyle(
   marks: TextMarks,
@@ -31,14 +38,19 @@ function markStyle(
   };
 }
 
-function Emoticon({ code, url, size }: { code: string; url: string; size: number }) {
+function Emoticon({ code, url, em }: { code: string; url: string; em: number }) {
   const [failed, setFailed] = useState(false);
   if (failed) return code;
+  const size = Math.round(em * EMOTICON_EM);
   return (
     <Image
       source={{ uri: url }}
       accessibilityLabel={code}
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        transform: [{ translateY: em * EMOTICON_DROP_EM }],
+      }}
       resizeMode="contain"
       onError={() => setFailed(true)}
     />
@@ -48,6 +60,7 @@ function Emoticon({ code, url, size }: { code: string; url: string; size: number
 function InlineRun({ node, inLink = false }: { node: InlineNode; inLink?: boolean }) {
   const { colors } = useTheme();
   const { fontSize } = use(BodyStyleContext);
+  const { fontScale } = useWindowDimensions();
   switch (node.type) {
     case 'text':
       return node.marks ? (
@@ -60,7 +73,7 @@ function InlineRun({ node, inLink = false }: { node: InlineNode; inLink?: boolea
     case 'lineBreak':
       return '\n';
     case 'emoticon':
-      return <Emoticon code={node.code} url={node.url} size={Math.round(fontSize * 1.25)} />;
+      return <Emoticon code={node.code} url={node.url} em={fontSize * fontScale} />;
     case 'link':
       return (
         <NativeText
