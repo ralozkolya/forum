@@ -1,11 +1,6 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
-// A Paper menu plays its closing animation on mount and loses a press made before that ends (16 ms
-// in the React Native mock).
-export async function pressMenuButton(label: string) {
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
-  await fireEvent.press(screen.getByLabelText(label));
-}
+export const pressMenuButton = (label: string) => fireEvent.press(screen.getByLabelText(label));
 
 // The items of an open menu count as hidden: Paper shows them only once it has measured the menu.
 export const menuItems = () => screen.queryAllByRole('menuitem', { includeHiddenElements: true });

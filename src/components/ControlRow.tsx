@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View, type AccessibilityProps } from 'react-native';
 import { Icon, List, Menu, Switch, Text, useTheme } from 'react-native-paper';
 
-import { useStrings } from '@/lib/i18n';
+import { LazyMenu, useMenu } from './LazyMenu';
 
 const DROPDOWN_ICON_SIZE = 24;
 
@@ -42,9 +42,8 @@ export function DropdownRow<T extends string>({
   options,
   onSelect,
 }: DropdownRowProps<T>) {
-  const strings = useStrings();
   const { colors } = useTheme();
-  const [visible, setVisible] = useState(false);
+  const menu = useMenu();
   const current = options.find((option) => option.value === value)?.label;
   return (
     <ControlRow
@@ -55,17 +54,10 @@ export function DropdownRow<T extends string>({
       accessibilityHint={description}
       title={title}
       description={description}
-      // Paper drops a menu opened during its closing animation and leaves it "visible" but not shown.
-      // Toggling lets the row recover.
-      onPress={() => setVisible((shown) => !shown)}
+      onPress={menu.open}
     >
-      <Menu
-        visible={visible}
-        onDismiss={() => setVisible(false)}
-        overlayAccessibilityLabel={strings.close}
-        anchorPosition="bottom"
-        // As in OverflowMenu: edge-to-edge measurements already include the status bar.
-        statusBarHeight={0}
+      <LazyMenu
+        menu={menu}
         anchor={
           <View style={styles.dropdownValue}>
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
@@ -83,12 +75,12 @@ export function DropdownRow<T extends string>({
             accessibilityState={{ selected: option.value === value }}
             containerStyle={styles.dropdownOption}
             onPress={() => {
-              setVisible(false);
+              menu.close();
               onSelect(option.value);
             }}
           />
         ))}
-      </Menu>
+      </LazyMenu>
     </ControlRow>
   );
 }
