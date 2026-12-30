@@ -4,6 +4,27 @@ An unofficial mobile client for forum.ge, built with Expo and React Native. The 
 
 This project is not affiliated with, endorsed by, or supported by forum.ge.
 
+## Screenshots
+
+Member names, topics and posts in the pictures are placeholders.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="160" alt="Home screen"><br>Home</td>
+    <td align="center"><img src="docs/screenshots/menu.png" width="160" alt="Menu with subscriptions"><br>Menu and subscriptions</td>
+    <td align="center"><img src="docs/screenshots/topic.png" width="160" alt="Topic with a poll"><br>Topic with a poll</td>
+    <td align="center"><img src="docs/screenshots/profile.png" width="160" alt="Member profile"><br>Profile</td>
+    <td align="center"><img src="docs/screenshots/messages.png" width="160" alt="Private messages"><br>Private messages</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/new-topic.png" width="160" alt="New topic form"><br>New topic</td>
+    <td align="center"><img src="docs/screenshots/search.png" width="160" alt="Search"><br>Search</td>
+    <td align="center"><img src="docs/screenshots/advanced-search.png" width="160" alt="Advanced search"><br>Advanced search</td>
+    <td align="center"><img src="docs/screenshots/sign-in.png" width="160" alt="Sign-in screen"><br>Sign in</td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="160" alt="Settings"><br>Settings</td>
+  </tr>
+</table>
+
 ## Install
 
 Requires Node.js and npm.
