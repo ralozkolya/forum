@@ -1,9 +1,7 @@
-import { load } from 'cheerio/slim';
-
 import { ForumError, type Category, type ForumSummary, type HomePage } from '@/models/types';
 
 import { unrecognisedPage } from './errorPage';
-import { cleanText, queryId } from './html';
+import { cleanText, load, queryId } from './html';
 import { parseForumRow } from './shared';
 
 export function parseHome(html: string): HomePage {

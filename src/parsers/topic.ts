@@ -1,5 +1,3 @@
-import { load } from 'cheerio/slim';
-
 import type {
   FormField,
   Poll,
@@ -15,7 +13,7 @@ import { parsePostBody } from './body';
 import { POSTS_PER_PAGE } from './constants';
 import { parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
-import { cleanText, decodeEntities, htmlToText, parseCount, queryId, type Dom } from './html';
+import { cleanText, decodeEntities, htmlToText, load, parseCount, queryId, type Dom } from './html';
 import {
   parseAvatarUrl,
   parseBreadcrumbs,

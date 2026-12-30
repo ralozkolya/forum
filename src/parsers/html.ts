@@ -1,4 +1,20 @@
-import { load } from 'cheerio/slim';
+import { load as loadDocument } from 'cheerio/slim';
+
+/**
+ * The forum puts a topic's title into its pages as it was typed, and its lists cut the title short.
+ * A title that opens a script then swallows the page up to the next script's end, in a browser too.
+ * No link of the forum's own holds a script.
+ */
+export function scriptsInLinksAsText(html: string): string {
+  return html.replace(/<script\b/gi, (tag, index: number) =>
+    html.lastIndexOf('<a ', index) > html.lastIndexOf('</a>', index) ? `&lt;${tag.slice(1)}` : tag,
+  );
+}
+
+type LoadOptions = Parameters<typeof loadDocument> extends [unknown, ...infer Rest] ? Rest : never;
+
+export const load = (html: string, ...options: LoadOptions) =>
+  loadDocument(scriptsInLinksAsText(html), ...options);
 
 export type Dom = ReturnType<typeof load>;
 export type Selection = ReturnType<Dom>;

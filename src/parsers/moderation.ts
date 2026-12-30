@@ -1,9 +1,7 @@
-import { load } from 'cheerio/slim';
-
 import type { CalendarDate, FormField, IgnoredMember, ReportForm } from '@/models/types';
 
 import { unrecognisedPage } from './errorPage';
-import { cleanText, parseCount, queryId } from './html';
+import { cleanText, load, parseCount, queryId } from './html';
 
 const LIST_HEADING = 'იგნორირებული ფორუმელები';
 

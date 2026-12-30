@@ -1,9 +1,7 @@
-import { load } from 'cheerio/slim';
-
 import type { Member } from '@/models/types';
 
 import { siteUtcOffset } from './dates';
-import { cleanText, queryId, type Dom, type Selection } from './html';
+import { cleanText, load, queryId, type Dom, type Selection } from './html';
 
 export type SessionMarker =
   | { kind: 'guest' }

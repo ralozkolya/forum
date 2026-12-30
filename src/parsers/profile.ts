@@ -1,11 +1,9 @@
-import { load } from 'cheerio/slim';
-
 import type { BlockNode, Profile, ProfileActivity } from '@/models/types';
 
 import { parseBody } from './body';
 import { parseBirthday, parseRegistrationDate, parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
-import { cleanText, htmlToText, parseCount, queryId, type Selection } from './html';
+import { cleanText, htmlToText, load, parseCount, queryId, type Selection } from './html';
 import { parseAvatarUrl, parseMessageLink } from './shared';
 import { absoluteUrl } from './url';
 

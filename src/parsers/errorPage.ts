@@ -1,8 +1,6 @@
-import { load } from 'cheerio/slim';
-
 import { ForumError, type ForumErrorKind } from '@/models/types';
 
-import { cleanText } from './html';
+import { cleanText, load } from './html';
 
 const ERROR_TITLE = /<title>\s*ფორუმის შეტყობინება\s*<\/title>/;
 

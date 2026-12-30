@@ -1,5 +1,3 @@
-import { load } from 'cheerio/slim';
-
 import type {
   AttachmentField,
   BlockNode,
@@ -11,7 +9,7 @@ import type {
 } from '@/models/types';
 
 import { parsePostBody } from './body';
-import { cleanText, decodeEntities, parseCount, type Dom, type Selection } from './html';
+import { cleanText, decodeEntities, load, parseCount, type Dom, type Selection } from './html';
 import { secureUrl } from './url';
 
 // What the "Show All" link below the form's emoticons runs.

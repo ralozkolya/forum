@@ -1,5 +1,3 @@
-import { load } from 'cheerio/slim';
-
 import type {
   MessageFolder,
   MessageForm,
@@ -11,7 +9,7 @@ import type {
 import { parsePostBody } from './body';
 import { parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
-import { cleanText, decodeEntities, htmlToText, queryId, type Dom, type Selection } from './html';
+import { cleanText, decodeEntities, htmlToText, load, queryId, type Dom, type Selection } from './html';
 import { buttonOf, defaultsOf, editorToolsOf, fieldOf } from './posting';
 import { parseAvatarUrl, parsePager } from './shared';
 

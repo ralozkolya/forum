@@ -1,5 +1,3 @@
-import { load } from 'cheerio/slim';
-
 import type {
   BlockNode,
   ForumRef,
@@ -17,7 +15,7 @@ import { parsePostBody } from './body';
 import { parseSiteDate } from './dates';
 import { detectErrorPage, parseFlood, unrecognisedPage } from './errorPage';
 import { parseLastPageOffset, parseUnread } from './forum';
-import { cleanText, decodeEntities, parseCount, queryId, type Dom, type Selection } from './html';
+import { cleanText, decodeEntities, load, parseCount, queryId, type Dom, type Selection } from './html';
 import { parsePager, parseUser } from './shared';
 
 const RESULTS_PER_PAGE = 25;

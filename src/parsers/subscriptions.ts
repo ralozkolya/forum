@@ -1,12 +1,10 @@
-import { load } from 'cheerio/slim';
-
 import type { SubscribedSection, SubscribedTopic, TopicSubscriptions } from '@/models/types';
 
 import { POSTS_PER_PAGE } from './constants';
 import { parseSiteDate } from './dates';
 import { detectErrorPage, unrecognisedPage } from './errorPage';
 import { parseUnread } from './forum';
-import { cleanText, parseCount, queryId, type Dom, type Selection } from './html';
+import { cleanText, load, parseCount, queryId, type Dom, type Selection } from './html';
 
 function parseRows<T>(
   $: Dom,

@@ -118,6 +118,12 @@ describe('the list of sections', () => {
     );
   });
 
+  test('are read from a page where a topic title opens a script and is cut short', () => {
+    const page = sectionsPage().replace('>მოკლე სათაური</a>', '><script>(function(){var _=f...</a>');
+    expect(page).not.toBe(sectionsPage());
+    expect(parseSectionSubscriptions(page)).toEqual(parseSectionSubscriptions(sectionsPage()));
+  });
+
   test('can be empty', () => {
     expect(parseSectionSubscriptions(noSectionsPage())).toEqual([]);
   });

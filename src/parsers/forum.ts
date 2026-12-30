@@ -1,11 +1,9 @@
-import { load } from 'cheerio/slim';
-
 import type { ForumPage, ForumSummary, TopicSummary } from '@/models/types';
 
 import { TOPICS_PER_PAGE } from './constants';
 import { parseSiteDate } from './dates';
 import { unrecognisedPage } from './errorPage';
-import { cleanText, parseCount, queryId, type Selection } from './html';
+import { cleanText, load, parseCount, queryId, type Selection } from './html';
 import { parseSessionMarker } from './member';
 import { parseBreadcrumbs, parseForumRow, parsePager, parsePostingLink, parseUser } from './shared';
 
