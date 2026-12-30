@@ -71,14 +71,33 @@ export function messageTarget(link: string): MessageTarget | null {
   );
 }
 
+/**
+ * The address if it is the forum's link that subscribes to a topic or a section, which it does
+ * without asking.
+ */
+export function trackPage(link: string): string | null {
+  const url = forumAddress(link);
+  const expected = /^act=Track&f=\d+&(?:t=\d+|type=forum)$/;
+  return url && expected.test(queryPairs(url).join('&')) ? url : null;
+}
+
+/**
+ * The address if it is the forum's link that ends the subscription to this section. The one for all
+ * sections differs only in its last parameter.
+ */
+export function untrackSectionPage(link: string, sectionId: number): string | null {
+  const url = forumAddress(link);
+  return url && queryPairs(url).join('&') === `act=UserCP&CODE=51&f=${sectionId}` ? url : null;
+}
+
 /** What one of the forum's posting forms is for. */
 export type PostingTarget = { url: string; forumId: number } & (
   | { kind: 'reply'; topicId: number }
-  | { kind: 'quote'; topicId: number; postId: number }
+  | { kind: 'quote' | 'edit'; topicId: number; postId: number }
   | { kind: 'newTopic' }
 );
 
-/** Null for anything but the forum's own link to a form for a reply, a quote or a new topic. */
+/** Null for anything but the forum's own link to one of these forms. */
 export function postingTarget(link: string): PostingTarget | null {
   const url = forumAddress(link);
   if (!url) return null;
@@ -91,6 +110,9 @@ export function postingTarget(link: string): PostingTarget | null {
   }
   if (/^act=Post&CODE=06&f=\d+&t=\d+&p=\d+$/.test(query)) {
     return { url, forumId, kind: 'quote', topicId: id('t'), postId: id('p') };
+  }
+  if (/^act=Post&CODE=08&f=\d+&t=\d+&p=\d+(?:&st=\d*)?$/.test(query)) {
+    return { url, forumId, kind: 'edit', topicId: id('t'), postId: id('p') };
   }
   return null;
 }

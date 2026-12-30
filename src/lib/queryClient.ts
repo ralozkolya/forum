@@ -8,8 +8,10 @@ export const SEARCH_KEY = 'search';
 export const POSTING_KEY = 'posting';
 /** Starts the keys of the member's private messages and the forms for them. */
 export const MESSAGES_KEY = 'messages';
+/** Starts the key of the member's list of subscriptions, which is also loaded at launch. */
+export const SUBSCRIPTIONS_KEY = 'subscriptions';
 
-const KEYS_WHEN_ASKED: unknown[] = [SEARCH_KEY, POSTING_KEY, MESSAGES_KEY];
+const KEYS_WHEN_ASKED: unknown[] = [SEARCH_KEY, POSTING_KEY, MESSAGES_KEY, SUBSCRIPTIONS_KEY];
 
 /** Whether the query may only run because someone asked for it. */
 export const runsOnlyWhenAsked = ({ queryKey }: Pick<Query, 'queryKey'>) =>

@@ -1,13 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { memberSession } from '@/api/memberSession';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { useOpenTopic } from '@/hooks/useOpenTopic';
 import { formatCompactNumber, formatListTime } from '@/lib/format';
 import { useStrings } from '@/lib/i18n';
-import { openTopic } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 import type { Strings } from '@/lib/strings';
 import type { TopicSummary } from '@/models/types';
@@ -37,8 +36,8 @@ export const TopicRow = memo(function TopicRow({ topic, forumName }: Props) {
   const format = useDateFormat();
   const { colors } = useTheme();
   const isMember = useStore(memberSession.store) !== null;
-  const queryClient = useQueryClient();
-  const { id, title, description, starter, replyCount, viewCount, unread } = topic;
+  const open = useOpenTopic(topic);
+  const { title, description, starter, replyCount, viewCount, unread } = topic;
   const secondary = { color: colors.onSurfaceVariant };
   const lastPost = [
     topic.lastPostAt !== null && formatListTime(topic.lastPostAt, format),
@@ -46,14 +45,6 @@ export const TopicRow = memo(function TopicRow({ topic, forumName }: Props) {
   ]
     .filter(Boolean)
     .join(' · ');
-
-  const open = (position?: { offset: number; postId?: number }) => {
-    // Pages loaded before the new posts would hide them, and the forum would not learn of the visit.
-    if (unread) {
-      void queryClient.invalidateQueries({ queryKey: ['topic', id], refetchType: 'none' });
-    }
-    openTopic(id, { title, ...position });
-  };
 
   return (
     <View style={{ backgroundColor: colors.surface }}>

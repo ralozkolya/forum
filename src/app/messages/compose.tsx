@@ -16,6 +16,7 @@ import { DiscardDialog } from '@/components/posting/DiscardDialog';
 import { HeaderAction } from '@/components/posting/HeaderAction';
 import { MissingForm } from '@/components/posting/MissingForm';
 import { TextEditor } from '@/components/posting/TextEditor';
+import { useFirstEmpty } from '@/hooks/useFirstEmpty';
 import { useMessageForm } from '@/hooks/useMessages';
 import { useWriting } from '@/hooks/useWriting';
 import { messageDraftKey } from '@/lib/drafts';
@@ -82,6 +83,11 @@ function Editor({ title, form, storedAs }: EditorProps) {
     empty: emptyDraft(form),
     held: sending,
   });
+  const focused = useFirstEmpty({
+    recipient: draft.recipient,
+    subject: draft.subject,
+    text: draft.text,
+  });
   // Unlike the state, it also stops a second press that comes before the next render.
   const busy = useRef(false);
 
@@ -140,6 +146,7 @@ function Editor({ title, form, storedAs }: EditorProps) {
         onChange={(text) => change({ text })}
         maxLength={form.message.maxLength}
         editable={!sending}
+        autoFocus={focused === 'text'}
         failure={failure && failureText(failure, strings)}
       >
         <View>
@@ -147,6 +154,7 @@ function Editor({ title, form, storedAs }: EditorProps) {
             mode="outlined"
             dense
             testID="message-recipient"
+            autoFocus={focused === 'recipient'}
             label={strings.messages.recipient}
             autoCapitalize="none"
             autoCorrect={false}
@@ -161,6 +169,7 @@ function Editor({ title, form, storedAs }: EditorProps) {
           mode="outlined"
           dense
           testID="message-subject"
+          autoFocus={focused === 'subject'}
           label={strings.messages.subject}
           value={draft.subject}
           onChangeText={(subject) => change({ subject })}

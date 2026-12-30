@@ -8,8 +8,34 @@ import type { ForumPage, TopicPage } from '@/models/types';
 
 import { getStrings } from './i18n';
 import { snackbarMessage } from './store';
+import type { Strings } from './strings';
 
 type Posted = Extract<PostResult, { kind: 'posted' }>;
+
+/** What the member is told about each kind of form. */
+export function postingTexts(target: PostingTarget | null, { posting }: Strings) {
+  if (target?.kind === 'edit') {
+    return {
+      title: posting.editPost,
+      send: posting.save,
+      sent: posting.edited,
+      failed: posting.editFailed,
+      unsure: posting.editUnsure,
+      formFailed: posting.editFormFailed,
+      discardTitle: posting.discardChangesTitle,
+    };
+  }
+  const isNew = target?.kind === 'newTopic';
+  return {
+    title: isNew ? posting.newTopic : posting.reply,
+    send: posting.send,
+    sent: isNew ? posting.topicCreated : posting.posted,
+    failed: posting.failed,
+    unsure: posting.unsure,
+    formFailed: posting.formFailed,
+    discardTitle: posting.discardTitle,
+  };
+}
 
 /** Where the page that a new reply is on starts, from what is known of the topic. */
 function lastKnownOffset(client: QueryClient, topicId: number): number {
@@ -43,12 +69,10 @@ export function showPosted(client: QueryClient, target: PostingTarget, posted: P
     void client.invalidateQueries({ queryKey: ['forum', target.forumId] });
   } else {
     router.dismissTo({ pathname, params });
-    // When the screen already shows this very page, nothing else would load it again.
-    if (postId === null) {
-      const queryKey = ['topic', topicId, offset];
-      void client.refetchQueries({ queryKey, exact: true, type: 'active' });
-    }
+    // When the screen already shows this very page, or was opened at the post that is now changed,
+    // nothing else would load it again.
+    const queryKey = ['topic', topicId, ...(postId === null ? [offset] : ['post', postId])];
+    void client.refetchQueries({ queryKey, exact: true, type: 'active' });
   }
-  const { posted: added, topicCreated } = getStrings().posting;
-  snackbarMessage.set(isNew ? topicCreated : added);
+  snackbarMessage.set(postingTexts(target, getStrings()).sent);
 }

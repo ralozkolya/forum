@@ -10,19 +10,21 @@ interface SwitchRowProps {
   title: string;
   description?: string;
   value: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
 }
 
-export function SwitchRow({ title, description, value, onChange }: SwitchRowProps) {
+export function SwitchRow({ title, description, value, disabled, onChange }: SwitchRowProps) {
   return (
     <ControlRow
       accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
       title={title}
       description={description}
       onPress={() => onChange(!value)}
     >
-      <Switch value={value} />
+      <Switch value={value} disabled={disabled} />
     </ControlRow>
   );
 }
@@ -88,6 +90,7 @@ export function DropdownRow<T extends string>({
 interface ControlRowProps extends AccessibilityProps {
   title: string;
   description?: string;
+  disabled?: boolean;
   onPress: () => void;
   children: ReactNode;
 }

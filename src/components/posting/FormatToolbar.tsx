@@ -15,6 +15,7 @@ import {
   type TextEdit,
   type TextSelection,
 } from '@/lib/bbcode';
+import { formatFileSize } from '@/lib/format';
 import { useStrings } from '@/lib/i18n';
 import type { Strings } from '@/lib/strings';
 import type { PostingForm } from '@/models/types';
@@ -91,13 +92,20 @@ function toolsFor({ posting, body }: Strings): Tool[] {
   ];
 }
 
+/** Only for a form that takes a file. */
+export interface AttachButton {
+  maxBytes: number;
+  onPress: () => void;
+}
+
 interface Props {
   form: Pick<PostingForm, 'tags' | 'emoticons' | 'emoticonsUrl'>;
   disabled: boolean;
   onEdit: (edit: Edit) => void;
+  attach?: AttachButton;
 }
 
-export function FormatToolbar({ form, disabled, onEdit }: Props) {
+export function FormatToolbar({ form, disabled, onEdit, attach }: Props) {
   const strings = useStrings();
   const [open, setOpen] = useState<Tool | 'emoticons' | null>(null);
   const { hint, hide, hintProps } = useButtonHint();
@@ -129,6 +137,18 @@ export function FormatToolbar({ form, disabled, onEdit }: Props) {
               Keyboard.dismiss();
               setOpen('emoticons');
             }}
+          />
+        ) : null}
+        {attach ? (
+          <IconButton
+            {...hintProps(strings.posting.attach)}
+            icon="paperclip"
+            accessibilityLabel={strings.posting.attach}
+            accessibilityHint={strings.posting.attachmentLimit(
+              formatFileSize(attach.maxBytes, strings),
+            )}
+            disabled={disabled}
+            onPress={attach.onPress}
           />
         ) : null}
         {tools.map((tool) => (

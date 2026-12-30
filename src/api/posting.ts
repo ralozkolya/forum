@@ -16,9 +16,9 @@ import {
 } from '@/parsers/posting';
 
 import { emoticonsPage, postingTarget, type PostingTarget } from './actionUrl';
-import { forumAddress, unfinished, type Unfinished } from './auth';
+import { encodeForm, forumAddress, unfinished, type Unfinished } from './auth';
 import { fetchPage, sendForm, type PageAnswer } from './client';
-import { pressedForm } from './formBody';
+import { multipartForm, pressedFields, type UploadedFile } from './formBody';
 import { memberSession } from './memberSession';
 import { homeUrl, parseForumLink } from './urls';
 
@@ -38,6 +38,10 @@ export interface Posting {
   link: string;
   form: PostingForm;
   draft: Draft;
+  /** Goes only with the post: the forum's preview takes no file. */
+  file?: UploadedFile | null;
+  /** Whether the post also subscribes the member to the topic. */
+  subscribe?: boolean;
 }
 
 /** The forum said no. The message is its own, if it gave one. */
@@ -55,7 +59,7 @@ const UNSURE = { kind: 'unsure' } as const;
 
 const EMOTICONS_URL = 'https://forum.ge/index.php?act=legends&CODE=emoticons';
 
-const SUBMIT_CODES = { newTopic: '01', reply: '03', quote: '07' };
+const SUBMIT_CODES = { newTopic: '01', reply: '03', quote: '07', edit: '09' };
 
 type Button = 'submit' | 'preview';
 
@@ -68,7 +72,7 @@ function belongsTo(form: PostingForm, target: PostingTarget): boolean {
     value('CODE') === SUBMIT_CODES[target.kind] &&
     value('f') === String(target.forumId) &&
     (target.kind === 'newTopic' || value('t') === String(target.topicId)) &&
-    (target.kind !== 'quote' || value('p') === String(target.postId))
+    (!('postId' in target) || value('p') === String(target.postId))
   );
 }
 
@@ -101,7 +105,10 @@ export async function fetchEmoticons(
   return emoticons;
 }
 
-function postingBody(form: PostingForm, draft: Draft, button: Button): string | null {
+function postingBody(
+  { form, draft, file, subscribe }: Posting,
+  button: Button,
+): string | FormData | null {
   const pressed = form[button];
   if (!pressed) return null;
   const input = (field: PostingField | null, text: string | null): FormField[] =>
@@ -112,7 +119,11 @@ function postingBody(form: PostingForm, draft: Draft, button: Button): string | 
     ...input(form.message, draft.text),
     ...input(form.quote, draft.quote),
   ];
-  return pressedForm(form.fields, written, pressed);
+  if (button === 'preview') return encodeForm(pressedFields(form.fields, written, pressed));
+  const boxes = subscribe && form.subscribe ? [form.subscribe.field] : [];
+  const fields = pressedFields([...form.fields, ...boxes], written, pressed);
+  if (!file) return encodeForm(fields);
+  return form.attachment && multipartForm(fields, form.attachment.name, file);
 }
 
 export function draftProblem(form: PostingForm, draft: Draft): 'empty' | 'titleNeeded' | null {
@@ -136,22 +147,24 @@ function outcomeOf({ redirect, html }: PageAnswer, target: PostingTarget): PostR
   if (target.kind !== 'newTopic' && link.id !== target.topicId) return UNSURE;
   // Not the link's own offset, which is that of a guest's pages.
   const offset = queryId(leadsTo, 'st');
-  return { kind: 'posted', topicId: link.id, offset, postId: link.postId };
+  const postId = target.kind === 'edit' ? target.postId : link.postId;
+  return { kind: 'posted', topicId: link.id, offset, postId };
 }
 
 let busy = false;
 
 async function press<T>(
-  { link, form, draft }: Posting,
+  posting: Posting,
   button: Button,
   readAnswer: (answer: PageAnswer, target: PostingTarget) => T,
   afterFailure: typeof FAILED | typeof UNSURE,
 ): Promise<T | Unfinished | typeof UNSURE> {
+  const { link, form, draft } = posting;
   const target = postingTarget(link);
   const url = forumAddress(form.action);
   if (busy || !target || !url || !belongsTo(form, target)) return FAILED;
   if (!memberSession.store.get() || draftProblem(form, draft)) return FAILED;
-  const body = postingBody(form, draft, button);
+  const body = postingBody(posting, button);
   if (body === null) return FAILED;
   busy = true;
   try {

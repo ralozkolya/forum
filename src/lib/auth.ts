@@ -8,6 +8,7 @@ import { clearMessages } from './messages';
 import { openVerification } from './navigation';
 import { runsOnlyWhenAsked } from './queryClient';
 import { snackbarMessage } from './store';
+import { clearSubscriptions } from './subscriptions';
 
 // Members and guests are served different pages. A reset, unlike an invalidation, also drops what
 // the other session saw and reloads only the first page of a list.
@@ -15,6 +16,7 @@ const reloadAll = (client: QueryClient) => {
   // These are never repeated without being asked for. The forms are kept per member.
   client.removeQueries({ predicate: runsOnlyWhenAsked, type: 'inactive' });
   clearMessages(client);
+  clearSubscriptions(client);
   void client.resetQueries({ predicate: (query) => !runsOnlyWhenAsked(query) });
 };
 

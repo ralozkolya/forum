@@ -113,6 +113,8 @@ export interface ForumPage {
   pagination: Pagination;
   /** Null when the forum takes no new topics. Guests get the link too, but not the form. */
   newTopicUrl: string | null;
+  /** The forum's link that subscribes the member to the section. Guests do not get it. */
+  trackUrl: string | null;
 }
 
 export interface TextMarks {
@@ -193,6 +195,8 @@ export interface Post {
   reportUrl: string | null;
   /** Null when the topic takes no replies. Guests get the link too, but not the form. */
   quoteUrl: string | null;
+  /** The forum gives this link to the author only, for a limited time after posting. */
+  editUrl: string | null;
   /** The forum's link for writing to the author. Guests get it too, but not the form. */
   messageUrl: string | null;
   /** Whether the member ignores the author. The post is on the page all the same. */
@@ -266,6 +270,16 @@ export interface PostingForm extends EditorTools {
   /** Only in the form for a new topic. */
   title: PostingField | null;
   description: PostingField | null;
+  /** Null where the forum takes no files. */
+  attachment: AttachmentField | null;
+  /** The box that subscribes the member to the topic. */
+  subscribe: { field: FormField; checked: boolean } | null;
+}
+
+/** The form's field for a file. It takes one. */
+export interface AttachmentField {
+  name: string;
+  maxBytes: number;
 }
 
 /** As the forum's addresses name them. */
@@ -312,6 +326,38 @@ export interface MessageForm extends EditorTools {
   keepCopy: FormField | null;
 }
 
+export interface SubscribedTopic extends Pick<
+  TopicSummary,
+  'id' | 'title' | 'lastPostAt' | 'lastPageOffset' | 'unread' | 'firstUnreadUrl'
+> {
+  /** The forum's number for the subscription itself. */
+  subscriptionId: number;
+  forumId: number | null;
+  sectionName: string;
+  lastPosterName: string | null;
+}
+
+export interface SubscriptionForm {
+  action: string;
+  hidden: FormField[];
+}
+
+export interface TopicSubscriptions {
+  /** Ends the subscriptions that are added to it. */
+  form: SubscriptionForm;
+  topics: SubscribedTopic[];
+}
+
+export interface SubscribedSection extends ForumRef {
+  categoryName: string;
+  unread: boolean;
+  unsubscribeUrl: string;
+}
+
+export interface SubscriptionList extends TopicSubscriptions {
+  sections: SubscribedSection[];
+}
+
 export interface VoteForm {
   action: string;
   hidden: FormField[];
@@ -348,6 +394,8 @@ export interface TopicPage {
   pagination: Pagination;
   /** Null when the topic is closed. Guests get the link too, but not the form. */
   replyUrl: string | null;
+  /** The forum's link that subscribes the member to the topic. Guests get it too. */
+  trackUrl: string | null;
 }
 
 export interface SearchOption {

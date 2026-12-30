@@ -11,6 +11,7 @@ import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
 import { AppHeader } from '@/components/AppHeader';
 import { ImageViewerHost } from '@/components/ImageViewerHost';
 import { SnackbarHost } from '@/components/SnackbarHost';
+import { SubscriptionsPreload } from '@/components/SubscriptionsPreload';
 import { useSessionEndedNotice } from '@/hooks/useSessionEndedNotice';
 import { useSettingsReady } from '@/hooks/useSettingsReady';
 import { useThemeSetting } from '@/hooks/useThemeSetting';
@@ -51,6 +52,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView>
       <QueryClientProvider client={queryClient}>
+        <SubscriptionsPreload />
         <PaperProvider theme={paperTheme}>
           <ThemeProvider value={navigationTheme}>
             <Stack screenOptions={{ header: (props) => <AppHeader {...props} /> }}>

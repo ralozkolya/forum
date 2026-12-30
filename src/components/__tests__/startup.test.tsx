@@ -1,9 +1,16 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 
+import { memberSession } from '@/api/memberSession';
 import RootLayout from '@/app/_layout';
 import { SETTINGS_TIMEOUT_MS } from '@/hooks/useSettingsReady';
 import { settings } from '@/lib/settings';
+import { MEMBER } from '@/lib/testing/forumAccount';
+import {
+  installSubscriptionsSite,
+  SECTIONS_URL,
+  SUBSCRIPTIONS_URL,
+} from '@/lib/testing/subscriptionsSite';
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(async () => true),
@@ -62,4 +69,17 @@ test('storage that never answers does not keep it hidden', async () => {
   expectHidden();
   await act(() => jest.advanceTimersByTime(1));
   expectShown();
+});
+
+test('the list of subscriptions is loaded once it is known that a member is signed in', async () => {
+  const realFetch = globalThis.fetch;
+  const site = installSubscriptionsSite();
+  await act(() => jest.advanceTimersByTime(SETTINGS_TIMEOUT_MS));
+  expect(site.requests).toEqual([]);
+  await act(() => memberSession.set(MEMBER));
+  await waitFor(() =>
+    expect(site.log()).toEqual([`POST ${SUBSCRIPTIONS_URL}`, `GET ${SECTIONS_URL}`]),
+  );
+  await act(() => memberSession.set(null));
+  globalThis.fetch = realFetch;
 });

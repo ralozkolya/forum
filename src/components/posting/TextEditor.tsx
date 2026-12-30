@@ -15,7 +15,7 @@ import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import type { TextSelection } from '@/lib/bbcode';
 import type { EditorTools } from '@/models/types';
 
-import { FormatToolbar, type Edit } from './FormatToolbar';
+import { FormatToolbar, type AttachButton, type Edit } from './FormatToolbar';
 
 interface Props {
   tools: EditorTools;
@@ -28,6 +28,11 @@ interface Props {
   failure: string | null;
   /** Keeps everything as it is while something else is on the screen. */
   hidden?: boolean;
+  /** Opens the keyboard for the text once the editor appears. */
+  autoFocus: boolean;
+  attach?: AttachButton;
+  /** What stands below the text. It scrolls with it, to leave room next to the keyboard. */
+  footer?: ReactNode;
   /** What stands above the text. */
   children: ReactNode;
 }
@@ -42,6 +47,9 @@ export function TextEditor({
   editable,
   failure,
   hidden,
+  autoFocus,
+  attach,
+  footer,
   children,
 }: Props) {
   const { colors } = useTheme();
@@ -67,7 +75,11 @@ export function TextEditor({
     <View
       ref={screen}
       style={[styles.fill, hidden && styles.hidden]}
-      onLayout={() => screen.current?.measureInWindow((_x, y) => setTop(y || 0))}
+      // Not measureInWindow: where React Native's edge-to-edge flag is off, as in Expo Go, it leaves
+      // out the status bar, which the keyboard's position counts.
+      onLayout={() =>
+        screen.current?.measure((_x, _y, _width, _height, _pageX, pageY) => setTop(pageY || 0))
+      }
     >
       <KeyboardAvoidingView style={styles.fill} behavior="padding" keyboardVerticalOffset={top}>
         <ScrollView
@@ -79,6 +91,7 @@ export function TextEditor({
           <NativeTextInput
             ref={input}
             testID="posting-text"
+            autoFocus={autoFocus}
             accessibilityLabel={label}
             placeholder={label}
             placeholderTextColor={colors.onSurfaceVariant}
@@ -102,6 +115,7 @@ export function TextEditor({
               styles.text,
             ]}
           />
+          {footer}
         </ScrollView>
         {failure ? (
           <Text
@@ -118,7 +132,7 @@ export function TextEditor({
             paddingBottom: keyboardVisible ? 0 : insets.bottom,
           }}
         >
-          <FormatToolbar form={tools} disabled={!editable} onEdit={applyEdit} />
+          <FormatToolbar form={tools} disabled={!editable} onEdit={applyEdit} attach={attach} />
         </View>
       </KeyboardAvoidingView>
     </View>

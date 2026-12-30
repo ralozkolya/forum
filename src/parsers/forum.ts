@@ -97,5 +97,6 @@ export function parseForum(html: string, requestedOffset: number): ForumPage {
       totalPages,
     },
     newTopicUrl: parsePostingLink(html, 'newTopic'),
+    trackUrl: $(`a[href$="act=Track&f=${forumId}&type=forum"]`).attr('href') ?? null,
   };
 }

@@ -1,17 +1,23 @@
 import {
   closedTopicError,
   closedTopicPage,
+  EDIT_LINK,
+  editFormPage,
   emoticonsPage,
   formAgainPage,
   newTopicFormPage,
   NEW_TOPIC_LINK,
   openTopicPage,
+  ownPostPage,
+  OWN_POST_ID,
   previewPage,
   QUOTE_LINK,
   quoteFormPage,
   replyFormPage,
   REPLY_LINK,
   sentPage,
+  withoutFileField,
+  withoutSubscribeBox,
 } from '@/lib/testing/postingSite';
 
 import { fixture } from '../../../fixtures/load';
@@ -40,6 +46,22 @@ describe('links to the forms', () => {
     const topic = parseTopic(closedTopicPage(), 0);
     expect(topic.replyUrl).toBeNull();
     expect(topic.posts.map(({ quoteUrl }) => quoteUrl).filter(Boolean)).toEqual([]);
+  });
+});
+
+describe('the link to change a post', () => {
+  test('is only at the post that has it', () => {
+    const { posts } = parseTopic(ownPostPage(), 2865);
+    const own = posts.filter(({ editUrl }) => editUrl !== null);
+    expect(own.map(({ id, editUrl }) => [id, editUrl])).toEqual([[OWN_POST_ID, EDIT_LINK]]);
+    expect(own[0].quoteUrl).toContain('CODE=06');
+    expect(parseTopic(openTopicPage(), 0).posts.every(({ editUrl }) => editUrl === null)).toBe(true);
+  });
+
+  test('is not taken from what a member wrote', () => {
+    const link = '<a href="https://forum.ge/?act=Post&amp;CODE=08&amp;f=28&amp;t=5&amp;p=6">x</a>';
+    const page = openTopicPage().replace(/<div class='postcolor'>/g, `$&${link}`);
+    expect(parseTopic(page, 0).posts.every(({ editUrl }) => editUrl === null)).toBe(true);
   });
 });
 
@@ -97,6 +119,28 @@ describe('the form', () => {
     );
   });
 
+  test('for a change has the text as it was written', () => {
+    const form = parsePostingForm(editFormPage());
+    expect(form).toMatchObject({
+      subject: 'სატესტო თემა',
+      submit: ['submit', 'Submit Modified Post'],
+      message: {
+        name: 'Post',
+        value: '[B]ჩემი[/B] პოსტი & ბმული: [URL=https://example.com/link-1]აქ[/URL]\nმეორე ხაზი :)',
+      },
+      attachment: { name: 'FILE_UPLOAD' },
+      quote: null,
+      title: null,
+      subscribe: null,
+    });
+    expect(form?.fields).toEqual(
+      expect.arrayContaining([
+        ['CODE', '09'],
+        ['p', String(OWN_POST_ID)],
+      ]),
+    );
+  });
+
   test('for a new topic', () => {
     const form = parsePostingForm(newTopicFormPage());
     expect(form).toMatchObject({
@@ -107,6 +151,32 @@ describe('the form', () => {
     });
     expect(form?.fields).toEqual(expect.arrayContaining([['CODE', '01']]));
     expect(form?.fields.map(([name]) => name)).not.toContain('t');
+  });
+
+  test.each([
+    ['reply', replyFormPage],
+    ['quote', quoteFormPage],
+    ['new topic', newTopicFormPage],
+  ])('for a %s says whether it takes a file, and how large a one', (_, page) => {
+    const attachment = { name: 'FILE_UPLOAD', maxBytes: 1024000 };
+    expect(parsePostingForm(page())?.attachment).toEqual(attachment);
+    expect(parsePostingForm(withoutFileField(page()))).toMatchObject({ attachment: null });
+    const unlimited = page().replace(/<input[^>]*MAX_FILE_SIZE[^>]*>/, '');
+    expect(parsePostingForm(unlimited)).toMatchObject({ attachment: null });
+  });
+
+  test.each([
+    ['reply', replyFormPage],
+    ['quote', quoteFormPage],
+    ['new topic', newTopicFormPage],
+  ])('for a %s has the box that subscribes, apart from the other fields', (_, page) => {
+    const field = ['enabletrack', '1'];
+    const names = (html: string) => parsePostingForm(html)?.fields.map(([name]) => name);
+    expect(parsePostingForm(page())?.subscribe).toEqual({ field, checked: false });
+    const ticked = page().replace("name='enabletrack'", "name='enabletrack' checked");
+    expect(parsePostingForm(ticked)?.subscribe).toEqual({ field, checked: true });
+    expect(names(ticked)).toEqual(names(page()));
+    expect(parsePostingForm(withoutSubscribeBox(page()))).toMatchObject({ subscribe: null });
   });
 
   test('lists its buttons and emoticons', () => {

@@ -2,8 +2,10 @@ import { QueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import type { SearchPageAnswer } from '@/api/search';
 import { buildForumPage, buildTopic } from '@/lib/testing/builders';
+import { subscriptionsPage, UNREAD_TOPIC } from '@/lib/testing/subscriptionsSite';
 import { markTopicRead } from '@/lib/unread';
 import type { ForumPage } from '@/models/types';
+import { parseSubscriptions } from '@/parsers/subscriptions';
 
 const unread = (id: number) => buildTopic({ id, unread: true, firstUnreadUrl: `link ${id}` });
 const list = (...pages: ForumPage[]): InfiniteData<ForumPage, number> => ({
@@ -54,5 +56,18 @@ test('clears the marker of one topic in every list, and touches no other list', 
     },
   });
   expect(client.getQueryData(nothingFound)).toEqual({ kind: 'nothingFound' });
+  client.clear();
+});
+
+test('clears the marker in the list of subscriptions', () => {
+  const client = new QueryClient();
+  const key = ['subscriptions', 7];
+  const list = parseSubscriptions(subscriptionsPage());
+  client.setQueryData(key, list);
+  markTopicRead(client, 1);
+  expect(client.getQueryData(key)).toBe(list);
+  markTopicRead(client, UNREAD_TOPIC.id);
+  const [first, ...others] = list.topics;
+  expect(client.getQueryData(key)).toEqual({ ...list, topics: [{ ...first, unread: false }, ...others] });
   client.clear();
 });

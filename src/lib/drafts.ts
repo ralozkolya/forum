@@ -9,7 +9,9 @@ export function draftKey(memberId: number | null, target: PostingTarget): string
       ? `forum-${target.forumId}`
       : target.kind === 'quote'
         ? `post-${target.postId}`
-        : `topic-${target.topicId}`;
+        : target.kind === 'edit'
+          ? `edit-${target.postId}`
+          : `topic-${target.topicId}`;
   return `${memberId}-${place}`;
 }
 

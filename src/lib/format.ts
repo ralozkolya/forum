@@ -44,6 +44,15 @@ function formatClock(wall: Date, { strings, clock24 }: DateFormat): string {
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? strings.time.am : strings.time.pm}`;
 }
 
+const KILOBYTE = 1024;
+
+export function formatFileSize(bytes: number, { posting, locale }: Strings): string {
+  const kilobytes = bytes / KILOBYTE;
+  if (kilobytes < KILOBYTE) return posting.kilobytes(String(Math.ceil(kilobytes)));
+  const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  return posting.megabytes((kilobytes / KILOBYTE).toLocaleString(locale, oneDecimal));
+}
+
 export function formatShortDate(
   timestamp: Timestamp,
   format: DateFormat,

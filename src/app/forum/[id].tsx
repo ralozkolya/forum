@@ -5,17 +5,21 @@ import { ActivityIndicator, Divider, ProgressBar } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { forumUrl } from '@/api';
+import { memberSession } from '@/api/memberSession';
 import { ForumRow } from '@/components/ForumRow';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { FAB_SPACE, PostingFab, usePostingLink } from '@/components/posting/PostingFab';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SortMenu } from '@/components/SortMenu';
 import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/states';
+import { SubscriptionMenuItem } from '@/components/SubscriptionMenuItem';
 import { TopicRow } from '@/components/TopicRow';
 import { useForumTopics, type TopicSort } from '@/hooks/useForumTopics';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
+import { useSubscribing } from '@/hooks/useSubscriptions';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser, openSearch } from '@/lib/navigation';
+import { useStore } from '@/lib/store';
 import type { ForumSummary, TopicSummary } from '@/models/types';
 
 type Row = { type: 'forum'; forum: ForumSummary } | { type: 'topic'; topic: TopicSummary };
@@ -32,6 +36,9 @@ export default function ForumScreen() {
   const id = Number(params.id);
   const [sort, setSort] = useState<TopicSort>({ key: 'last_post', direction: 'desc' });
   const { query, firstPage, pinned, topics, refresh } = useForumTopics(id, sort);
+  const isMember = useStore(memberSession.store) !== null;
+  const { changing, change } = useSubscribing();
+  const trackUrl = isMember ? firstPage?.trackUrl : null;
 
   return (
     <>
@@ -54,6 +61,20 @@ export default function ForumScreen() {
                     onPress: () => void openInBrowser(forumUrl(id)),
                   },
                 ]}
+                moreItems={(close) =>
+                  trackUrl ? (
+                    <SubscriptionMenuItem
+                      kind="sections"
+                      id={id}
+                      trackUrl={trackUrl}
+                      changing={changing}
+                      onChange={(wanted) => {
+                        close();
+                        void change(wanted);
+                      }}
+                    />
+                  ) : null
+                }
               />
             </>
           ),

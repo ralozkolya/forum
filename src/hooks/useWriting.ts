@@ -17,12 +17,20 @@ interface Options<D> {
   empty: D;
   /** Whether the screen has a reason of its own not to be left now. */
   held: boolean;
+  /** Whether there is more to lose than the text. */
+  hasMore?: boolean;
   /** Runs when the member goes back all the same. */
   onHeldBack?: () => void;
 }
 
 /** What the member writes into a form. It is kept until it is sent, and not left without asking. */
-export function useWriting<D extends Fields<D>>({ storedAs, empty, held, onHeldBack }: Options<D>) {
+export function useWriting<D extends Fields<D>>({
+  storedAs,
+  empty,
+  held,
+  hasMore = false,
+  onHeldBack,
+}: Options<D>) {
   const [draft, setDraft] = useState(() => getDraft<D>(storedAs) ?? empty);
   const [leave, setLeave] = useState<(() => void) | null>(null);
   const [finished, setFinished] = useState(false);
@@ -36,7 +44,7 @@ export function useWriting<D extends Fields<D>>({ storedAs, empty, held, onHeldB
   }, []);
 
   const allowLeaving = usePreventRemove(
-    !finished && (held || isWritten(draft, empty)),
+    !finished && (held || hasMore || isWritten(draft, empty)),
     ({ repeat }) => {
       if (held) onHeldBack?.();
       else

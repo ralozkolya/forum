@@ -1,6 +1,7 @@
 import { load } from 'cheerio/slim';
 
 import type {
+  AttachmentField,
   BlockNode,
   EditorTools,
   Emoticon,
@@ -62,6 +63,20 @@ export const editorToolsOf = ($: Dom, form: Selection, html: string): EditorTool
   emoticonsUrl: SHOW_ALL_EMOTICONS.exec(html)?.[1] ?? null,
 });
 
+function attachmentOf(form: Selection): AttachmentField | null {
+  const name = form.find('input[type="file" i][name]').first().attr('name');
+  const maxBytes = parseCount(form.find('input[name="MAX_FILE_SIZE"]').attr('value') ?? '');
+  return name && maxBytes ? { name, maxBytes } : null;
+}
+
+const SUBSCRIBE_BOX = 'enabletrack';
+
+function subscribeBoxOf(form: Selection): PostingForm['subscribe'] {
+  const box = form.find(`input[type="checkbox" i][name="${SUBSCRIBE_BOX}"]`).first();
+  if (box.length === 0) return null;
+  return { field: [SUBSCRIBE_BOX, box.attr('value') ?? 'on'], checked: box.is('[checked]') };
+}
+
 /** Null for a page without the form. */
 export function parsePostingForm(html: string): PostingForm | null {
   const $ = load(html);
@@ -75,7 +90,7 @@ export function parsePostingForm(html: string): PostingForm | null {
   if (!action || !message || !submit || !isWhole) return null;
   return {
     action,
-    fields: defaultsOf($, form),
+    fields: defaultsOf($, form).filter(([name]) => name !== SUBSCRIBE_BOX),
     submit,
     preview: buttonOf(form, 'preview'),
     subject: cleanText($('#navstrip a').last().text()),
@@ -83,6 +98,8 @@ export function parsePostingForm(html: string): PostingForm | null {
     quote: field('textarea[name="QPost"]'),
     title: field('input[name="TopicTitle"]'),
     description: field('input[name="TopicDesc"]'),
+    attachment: attachmentOf(form),
+    subscribe: subscribeBoxOf(form),
     ...editorToolsOf($, form, html),
   };
 }

@@ -75,6 +75,7 @@ export const buildForumPage = (
     totalPages: Math.max(1, Math.ceil(totalItems / 40)),
   },
   newTopicUrl: null,
+  trackUrl: null,
 });
 
 export const buildPost = (overrides: Partial<Post> = {}): Post => ({
@@ -96,6 +97,7 @@ export const buildPost = (overrides: Partial<Post> = {}): Post => ({
   ignoreUrl: null,
   reportUrl: null,
   quoteUrl: null,
+  editUrl: null,
   messageUrl: null,
   ignored: false,
   ...overrides,
@@ -114,6 +116,7 @@ export const buildTopicPage = (posts: Post[], offset = 0, totalItems = posts.len
     totalPages: Math.max(1, Math.ceil(totalItems / 15)),
   },
   replyUrl: null,
+  trackUrl: null,
 });
 
 // Only what every member has.

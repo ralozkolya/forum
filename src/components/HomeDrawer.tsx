@@ -15,6 +15,8 @@ import { useStrings } from '@/lib/i18n';
 import { openIgnoredMembers, openInBrowser, openMessages, openSearch } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 
+import { DrawerSubscriptions } from './DrawerSubscriptions';
+
 const MAX_WIDTH = 320;
 const MIN_UNCOVERED_WIDTH = 56;
 // Reaches past the strip at the screen edge where Android takes a swipe as its Back gesture.
@@ -138,6 +140,10 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
                   label={strings.auth.signOut}
                   disabled={signingOut}
                   onPress={signOut}
+                />
+                <DrawerSubscriptions
+                  open={open}
+                  onLeave={() => drawer.current?.closeDrawer()}
                 />
               </>
             ) : (

@@ -112,6 +112,21 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
+describe('the keyboard opens for the first empty field', () => {
+  test.each([
+    ['a new message', NEW_LINK, 'message-recipient'],
+    ['a message to a member', TO_AUTHOR_LINK, 'message-subject'],
+    ['a reply', REPLY_MESSAGE_LINK, 'posting-text'],
+  ])('of %s', async (_, link, name) => {
+    setRouteParams({ link });
+    await renderWithProviders(<ComposeMessageScreen />);
+    await screen.findByTestId('posting-text');
+    const fields = ['message-recipient', 'message-subject', 'posting-text'];
+    expect(fields.filter((id) => screen.getByTestId(id).props.autoFocus)).toEqual([name]);
+    expect(screen.queryByRole('button', { name: 'Attach a file' })).toBeNull();
+  });
+});
+
 describe('the drawer', () => {
   const hidden = { includeHiddenElements: true };
   const item = (name: string) => screen.queryByRole('button', { name, ...hidden });

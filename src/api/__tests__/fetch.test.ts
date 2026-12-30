@@ -1,4 +1,5 @@
 import { fixture as page } from '../../../fixtures/load';
+import { sendForm } from '../client';
 import { fetchCategory, fetchForum, fetchHome, fetchTopic } from '../index';
 
 const realFetch = globalThis.fetch;
@@ -130,6 +131,22 @@ test('gives up after 20 seconds', async () => {
   const result = expect(fetchHome()).rejects.toMatchObject({ kind: 'network' });
   jest.advanceTimersByTime(20_000);
   await result;
+});
+
+test.each([
+  ['a form', 'a=1', 20_000],
+  ['a form with a file', new FormData(), 90_000],
+])('gives up on sending %s after its own time', async (_, body, timeout) => {
+  jest.useFakeTimers();
+  hang();
+  const settled = jest.fn();
+  const sending = sendForm('https://forum.ge/?', body).catch(settled);
+  await jest.advanceTimersByTimeAsync(timeout - 1);
+  expect(mockFetch).toHaveBeenCalledTimes(1);
+  expect(settled).not.toHaveBeenCalled();
+  await jest.advanceTimersByTimeAsync(1);
+  await sending;
+  expect(settled).toHaveBeenCalledWith(expect.objectContaining({ kind: 'network' }));
 });
 
 test("a caller's abort cancels the request and is not reported as a forum error", async () => {

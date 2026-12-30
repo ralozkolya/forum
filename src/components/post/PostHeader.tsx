@@ -60,6 +60,7 @@ function PostMenu({ post, url }: { post: Post; url: string }) {
   const ignoring = use(IgnoringContext);
   const [confirming, setConfirming] = useState(false);
   const { ignored, ignoreUrl, number, reportUrl } = post;
+  const editLink = usePostingLink(post.editUrl);
   const quoteLink = usePostingLink(post.quoteUrl);
   const { id, name } = post.author;
   const messageLink = useMessageLink(post.messageUrl, post.author);
@@ -72,6 +73,13 @@ function PostMenu({ post, url }: { post: Post; url: string }) {
   };
 
   const actions: MenuAction[] = [];
+  if (editLink) {
+    actions.push({
+      title: strings.posting.edit,
+      icon: 'pencil',
+      onPress: () => openCompose(editLink),
+    });
+  }
   if (quoteLink) {
     actions.push({
       title: strings.posting.quote,

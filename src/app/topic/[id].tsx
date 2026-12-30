@@ -5,19 +5,23 @@ import { ProgressBar } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { lastPageOffset, POSTS_PER_PAGE, topicUrl } from '@/api';
+import { memberSession } from '@/api/memberSession';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { Pager } from '@/components/Pager';
 import { RevealContext } from '@/components/post/HiddenPost';
 import { buildTopicItems, TopicListRow, type TopicListItem } from '@/components/post/TopicListRow';
 import { FAB_SPACE, PostingFab, usePostingLink } from '@/components/posting/PostingFab';
 import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/states';
+import { SubscriptionMenuItem } from '@/components/SubscriptionMenuItem';
 import { IgnoringContext, useIgnoring } from '@/hooks/useIgnoring';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { PollVotingContext, usePollVoting } from '@/hooks/usePollVoting';
 import { useScrollToItem } from '@/hooks/useScrollToItem';
+import { useSubscribing } from '@/hooks/useSubscriptions';
 import { useTopicPage } from '@/hooks/useTopicPage';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser, shareUrl } from '@/lib/navigation';
+import { useStore } from '@/lib/store';
 import type { TopicPage } from '@/models/types';
 
 const keyExtractor = (item: TopicListItem) => item.key;
@@ -44,9 +48,12 @@ export default function TopicScreen() {
   const { data, error, isPlaceholderData } = query;
   const voting = usePollVoting(id, data);
   const ignoring = useIgnoring();
+  const isMember = useStore(memberSession.store) !== null;
+  const { changing, change } = useSubscribing();
   const { refreshing, onRefresh } = useManualRefresh(query.refetch);
 
   const title = data?.topic.title ?? params.title ?? strings.topic.title;
+  const trackUrl = isMember ? data?.trackUrl : null;
   const url = topicUrl(id, postId === null ? offset : data?.pagination.offset);
 
   return (
@@ -69,6 +76,20 @@ export default function TopicScreen() {
                 },
                 { title: strings.refresh, icon: 'refresh', onPress: onRefresh },
               ]}
+              moreItems={(close) =>
+                trackUrl ? (
+                  <SubscriptionMenuItem
+                    kind="topics"
+                    id={id}
+                    trackUrl={trackUrl}
+                    changing={changing}
+                    onChange={(wanted) => {
+                      close();
+                      void change(wanted);
+                    }}
+                  />
+                ) : null
+              }
             />
           ),
         }}

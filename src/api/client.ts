@@ -3,6 +3,8 @@ import { ForumError } from '@/models/types';
 import { browserSession } from './session';
 
 const TIMEOUT_MS = 20_000;
+// A file takes long to send over a slow mobile network.
+const UPLOAD_TIMEOUT_MS = 90_000;
 
 function queryOf(url: string): Map<string, string> {
   const query = /\?([^#]*)/.exec(url)?.[1] ?? '';
@@ -44,7 +46,8 @@ async function isBrowserCheck(response: Response): Promise<boolean> {
 }
 
 interface PageRequest {
-  body?: string;
+  /** Form-encoded when it is a string. */
+  body?: string | FormData;
   credentials?: RequestCredentials;
   /** Answers with the address the page redirects to, without going there, and does not refuse it. */
   readRedirect?: boolean;
@@ -61,7 +64,7 @@ export const fetchPage = (url: string, signal?: AbortSignal, body?: string): Pro
   requestPage(url, signal, { body });
 
 /** Sends a form once. The answer may be a redirect, which is not followed. */
-export const sendForm = (url: string, body: string): Promise<PageAnswer> =>
+export const sendForm = (url: string, body: string | FormData): Promise<PageAnswer> =>
   request(url, undefined, { body, readRedirect: true });
 
 /** The page as a guest sees it. The session's cookies are neither sent nor changed. */
@@ -103,7 +106,7 @@ async function request(
   const timer = setTimeout(() => {
     timedOut = true;
     abort();
-  }, TIMEOUT_MS);
+  }, body instanceof FormData ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
 
   try {
     const identity = await identityHeaders();
@@ -114,7 +117,10 @@ async function request(
       headers: {
         Accept: 'text/html,application/xhtml+xml',
         ...identity,
-        ...(body === undefined ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }),
+        // For a FormData fetch adds its own, with the boundary.
+        ...(typeof body === 'string'
+          ? { 'Content-Type': 'application/x-www-form-urlencoded' }
+          : {}),
       },
       // The site redirects some requests to pages robots.txt disallows, so never follow.
       redirect: readRedirect ? 'manual' : 'error',

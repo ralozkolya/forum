@@ -127,7 +127,7 @@ export function parseMessageLink(html: string): string | null {
   return link && decodeEntities(link[2]);
 }
 
-const POSTING_CODES = { newTopic: '00', reply: '02', quote: '06' };
+const POSTING_CODES = { newTopic: '00', reply: '02', quote: '06', edit: '08' };
 
 /** The first link to one of the forum's posting forms. */
 export function parsePostingLink(html: string, kind: keyof typeof POSTING_CODES): string | null {

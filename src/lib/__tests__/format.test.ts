@@ -2,6 +2,7 @@ import {
   formatCalendarDate,
   formatCompactNumber,
   formatDateTime,
+  formatFileSize,
   formatListTime,
   formatRelativeTime,
   type DateFormat,
@@ -15,6 +16,16 @@ const georgian: DateFormat = { ...DEFAULT_SETTINGS, strings: ka };
 const NOW = new Date(2026, 5, 15, 14, 0, 0).getTime();
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+
+test.each([
+  [0, '0 KB'],
+  [1, '1 KB'],
+  [1024000, '1000 KB'],
+  [1048576, '1.0 MB'],
+  [2.55 * 1048576, '2.6 MB'],
+])('a file of %d bytes is "%s"', (bytes, expected) => {
+  expect(formatFileSize(bytes, en)).toBe(expected);
+});
 
 describe('formatRelativeTime', () => {
   test.each([

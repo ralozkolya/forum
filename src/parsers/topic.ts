@@ -144,6 +144,7 @@ function parsePost(
     reportUrl: parseActionUrl(footer, 'report'),
     // A closed topic has these links too, but they only lead to a refusal.
     quoteUrl: canReply ? parsePostingLink(footer, 'quote') : null,
+    editUrl: parsePostingLink(footer, 'edit'),
     messageUrl: parseMessageLink(header),
     ignored: author.id !== null && ignoredIds.has(author.id),
   };
@@ -187,5 +188,6 @@ export function parseTopic(html: string, requestedOffset: number): TopicPage {
       totalPages,
     },
     replyUrl,
+    trackUrl: parseActionUrl(top, 'Track'),
   };
 }

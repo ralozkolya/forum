@@ -8,7 +8,7 @@ import { openVerification } from '@/lib/navigation';
 import type { TopicSummary } from '@/models/types';
 
 interface Props {
-  topic: TopicSummary;
+  topic: Pick<TopicSummary, 'id' | 'firstUnreadUrl' | 'lastPageOffset'>;
   onOpen: (position: { offset: number; postId?: number }) => void;
 }
 
