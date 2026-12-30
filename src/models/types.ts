@@ -484,6 +484,8 @@ export interface ProfileActivity {
   lastPostAt: Timestamp | null;
   mostActiveIn: { forum: ForumRef; postCount: number | null } | null;
   online: boolean | null;
+  /** In percent. The forum tells it only to the member and to its staff. */
+  warnLevel: number | null;
 }
 
 export interface ProfileInformation {
@@ -512,6 +514,10 @@ export interface Profile {
   signature: BlockNode[] | null;
   /** The forum's link for writing to the member. Guests get it too, but not the form. */
   messageUrl: string | null;
+  /** The forum's link to its form for adding the member to one's contacts. */
+  contactUrl: string | null;
+  /** The forum's link that searches for the member's last posts. */
+  postsSearchUrl: string | null;
 }
 
 export type ForumErrorKind =

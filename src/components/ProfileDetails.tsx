@@ -23,6 +23,7 @@ import type {
 
 import { BodyStyleContext } from './body/bodyContext';
 import { PostBody } from './body/PostBody';
+import { LastPostsButton } from './LastPostsButton';
 import { MemberAvatar } from './MemberAvatar';
 import { SIGNATURE_FONT_SIZE } from './post/PostFooter';
 import { SectionHeader } from './SectionHeader';
@@ -37,9 +38,9 @@ interface Row {
   link?: { icon: string; onPress: () => void };
 }
 
-function activityRows(activity: ProfileActivity, format: DateFormat): Row[] {
+function activityRows(activity: ProfileActivity, isOwn: boolean, format: DateFormat): Row[] {
   const { strings, relativeTimes } = format;
-  const { postCount, postsPerDay, joined, lastPostAt, mostActiveIn, online } = activity;
+  const { postCount, postsPerDay, joined, lastPostAt, mostActiveIn, online, warnLevel } = activity;
   const formatTime = relativeTimes ? formatRelativeTime : formatDateTime;
   const forumPosts = mostActiveIn?.postCount ?? null;
   return [
@@ -77,6 +78,10 @@ function activityRows(activity: ProfileActivity, format: DateFormat): Row[] {
       label: strings.profile.status,
       value: online === null ? null : online ? strings.profile.online : strings.profile.offline,
     },
+    {
+      label: strings.profile.warnLevel,
+      value: isOwn && warnLevel !== null ? `${warnLevel}%` : null,
+    },
   ];
 }
 
@@ -113,11 +118,17 @@ const contactRows = ({ skype, icq, yahoo, msn }: ProfileContact): Row[] => [
   { label: 'MSN', value: msn },
 ];
 
-export function ProfileDetails({ profile }: { profile: Profile }) {
+interface Props {
+  profile: Profile;
+  /** Whether it is the profile of the member who is signed in. */
+  isOwn: boolean;
+}
+
+export function ProfileDetails({ profile, isOwn }: Props) {
   const strings = useStrings();
   const format = useDateFormat();
   const { colors } = useTheme();
-  const { name, avatarUrl, activity, information, contact, signature } = profile;
+  const { name, avatarUrl, activity, information, contact, signature, postsSearchUrl } = profile;
   const caption = memberCaption(profile);
   return (
     <>
@@ -133,7 +144,12 @@ export function ProfileDetails({ profile }: { profile: Profile }) {
           ) : null}
         </View>
       </View>
-      <Section title={strings.profile.activity} rows={activityRows(activity, format)} />
+      {postsSearchUrl ? (
+        <View style={styles.actions}>
+          <LastPostsButton link={postsSearchUrl} memberName={name} />
+        </View>
+      ) : null}
+      <Section title={strings.profile.activity} rows={activityRows(activity, isOwn, format)} />
       <Section title={strings.profile.information} rows={informationRows(information, strings)} />
       <Section title={strings.profile.contact} rows={contactRows(contact)} />
       {signature ? (
@@ -201,6 +217,13 @@ function ProfileRow({ row: { label, value, detail, link } }: { row: Row }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
   row: { paddingHorizontal: 16, paddingVertical: 10 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 16 },
 });

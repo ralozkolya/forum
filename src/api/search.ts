@@ -9,12 +9,14 @@ import {
 import { parseRefreshTarget } from '@/parsers/html';
 import { parseSearchForm, parseSearchNotice, parseSearchPage } from '@/parsers/search';
 
+import { memberPostsPage } from './actionUrl';
 import { encodeForm, forumAddress, unfinished, type Unfinished } from './auth';
 import { fetchPage } from './client';
 import { memberSession } from './memberSession';
 
 // robots.txt closes act=Search to crawlers. Only this module requests it, and only for a person who
-// opened the search screen, pressed Search or asked for a page of results, as their browser would.
+// opened the search screen, pressed Search or the button for a member's last posts, or asked for a
+// page of results, as their browser would.
 const SEARCH_FORM_URL = 'https://forum.ge/?act=Search';
 
 /** The forum refuses shorter searches. In bytes, because it may well count those. */
@@ -83,16 +85,13 @@ const resultsAddress = (raw: string) => forumAddress(encodeAddress(raw));
 // Results are only fetched for searches made here, so that no link can make the app ask for them.
 const startedSearches = new Set<string>();
 
-/** Sends the search once. The address it gives has not been requested yet. */
-export async function sendSearch(
-  form: SearchForm,
-  query: SearchQuery,
-  signal?: AbortSignal,
+async function startSearch(
+  address: string,
+  signal: AbortSignal | undefined,
+  body?: string,
 ): Promise<SearchAnswer> {
-  const action = forumAddress(form.action);
-  if (!action || searchProblem(query)) return { kind: 'failed' };
   try {
-    const answer = await load(action, signal, encodeForm(searchFields(form, query)));
+    const answer = await load(address, signal, body);
     const target = parseRefreshTarget(answer);
     if (target === null) return parseSearchNotice(answer) ?? { kind: 'failed' };
     const url = resultsAddress(target);
@@ -101,8 +100,25 @@ export async function sendSearch(
     startedSearches.add(searchId);
     return { kind: 'results', url };
   } catch (error) {
-    return unfinished(error, action);
+    return unfinished(error, address);
   }
+}
+
+/** Sends the search once. The address it gives has not been requested yet. */
+export async function sendSearch(
+  form: SearchForm,
+  query: SearchQuery,
+  signal?: AbortSignal,
+): Promise<SearchAnswer> {
+  const action = forumAddress(form.action);
+  if (!action || searchProblem(query)) return { kind: 'failed' };
+  return startSearch(action, signal, encodeForm(searchFields(form, query)));
+}
+
+/** Takes the link from a member's profile. Like `sendSearch`, it only starts the search. */
+export async function searchMemberPosts(link: string, signal?: AbortSignal): Promise<SearchAnswer> {
+  const url = memberPostsPage(link);
+  return url ? startSearch(url, signal) : { kind: 'failed' };
 }
 
 /** The address is the one a search gave, or that of another page of the same results. */

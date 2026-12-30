@@ -5,6 +5,8 @@ import { errorPage } from './moderationSite';
 export const FORM_URL = 'https://forum.ge/?act=Search';
 export const SEND_URL = 'https://forum.ge/?act=Search&CODE=01';
 
+export const MEMBER_POSTS_URL = 'https://forum.ge/?act=Search&CODE=getalluser&mid=7';
+
 const SEARCH_ID = '0'.repeat(32);
 const WORD = encodeURIComponent('ველოსიპედი');
 export const RESULTS_URL = `https://forum.ge/?act=Search&CODE=show&searchid=${SEARCH_ID}&search_in=titles&result_type=topics&highlite=${WORD}`;
@@ -53,7 +55,7 @@ export function installSearchSite() {
     sent: () => site.requests.filter(({ method }) => method === 'POST'),
   };
   const answerTo = ({ url, method }: SearchRequest): Answer => {
-    if (method === 'POST') return site.answer;
+    if (method === 'POST' || url.includes('CODE=getalluser')) return site.answer;
     if (url === FORM_URL) return site.form;
     if (url.includes('CODE=show')) return site.results(url);
     if (site.other) return site.other(url);

@@ -4,6 +4,7 @@ import https from 'node:https';
 import { signIn, signOut, type Credentials } from '../auth';
 import { fetchForum, fetchHome, fetchProfile } from '../index';
 import { memberSession } from '../memberSession';
+import { searchMemberPosts } from '../search';
 
 // The path of a JSON file with a username and a password, kept outside the repository.
 const accountFile = process.env.LIVE_ACCOUNT;
@@ -41,7 +42,7 @@ async function nodeFetch(url: string, init: RequestInit) {
   return new Promise((resolve, reject) => {
     const request = https.request(url, { method: init.method ?? 'GET', headers }, (response) => {
       const status = response.statusCode ?? 0;
-      seen.push(`${init.method ?? 'GET'} ${new URL(url).search.replace(/\b(s|showuser)=\w+/g, '$1=…')} ${status}`);
+      seen.push(`${init.method ?? 'GET'} ${new URL(url).search.replace(/\b(s|showuser|mid|searchid)=\w+/g, '$1=…')} ${status}`);
       keepCookies(response.headers['set-cookie']);
       if (status >= 300 && status < 400) {
         response.resume();
@@ -100,6 +101,23 @@ live(
     expect(memberSession.store.get()).toBeNull();
     await fetchHome();
     expect(memberSession.store.get()).toBeNull();
+    console.log(seen.join('\n'));
+  },
+  120_000,
+);
+
+live(
+  "starts the search for the member's last posts",
+  async () => {
+    const credentials = JSON.parse(fs.readFileSync(accountFile ?? '', 'utf8')) as Credentials;
+    try {
+      expect((await signIn(credentials)).kind).toBe('signedIn');
+      const { postsSearchUrl } = await fetchProfile(memberSession.store.get()?.id ?? 0);
+      const answer = await searchMemberPosts(postsSearchUrl ?? '');
+      expect(['results', 'nothingFound']).toContain(answer.kind);
+    } finally {
+      expect((await signOut()).kind).toBe('signedOut');
+    }
     console.log(seen.join('\n'));
   },
   120_000,

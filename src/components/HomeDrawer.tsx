@@ -12,7 +12,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { memberSession } from '@/api/memberSession';
 import { signOutAndReload } from '@/lib/auth';
 import { useStrings } from '@/lib/i18n';
-import { openIgnoredMembers, openInBrowser, openMessages, openSearch } from '@/lib/navigation';
+import {
+  openIgnoredMembers,
+  openInBrowser,
+  openMessages,
+  openProfile,
+  openSearch,
+} from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 
 import { DrawerSubscriptions } from './DrawerSubscriptions';
@@ -58,6 +64,12 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
   const openMessageList = () => {
     drawer.current?.closeDrawer();
     openMessages();
+  };
+
+  const ownId = member?.id ?? null;
+  const openOwnProfile = () => {
+    drawer.current?.closeDrawer();
+    if (ownId !== null) openProfile(ownId, member?.name);
   };
 
   const openIgnored = () => {
@@ -117,6 +129,13 @@ export function HomeDrawer({ children }: { children: ReactNode }) {
           <ScrollView style={styles.items}>
             {member ? (
               <>
+                {ownId === null ? null : (
+                  <Drawer.Item
+                    icon="account"
+                    label={strings.profile.title}
+                    onPress={openOwnProfile}
+                  />
+                )}
                 <Drawer.Item
                   icon="email"
                   label={strings.messages.title}

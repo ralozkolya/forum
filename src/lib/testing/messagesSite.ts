@@ -17,6 +17,8 @@ export const messageLink = (id = MESSAGE_ID, folder = 'in') =>
   `${MESSENGER}&CODE=03&VID=${folder}&MSID=${id}`;
 export const REPLY_MESSAGE_LINK = `https://forum.ge/?CODE=04&act=Msg&MID=${AUTHOR.id}&MSID=${MESSAGE_ID}`;
 export const DELETE_LINK = `https://forum.ge/?CODE=05&act=Msg&MSID=${MESSAGE_ID}&VID=in`;
+export const CONTACTS_URL = `${MESSENGER}&CODE=02`;
+export const contactLink = (id = AUTHOR.id) => `${CONTACTS_URL}&MID=${id}`;
 export const SEND_MESSAGE_URL = 'https://forum.ge/?';
 
 export const inboxPage = () => fixture('member/messages-inbox.html');
@@ -28,6 +30,9 @@ export const messageSentPage = () => fixture('member/message-sent.html');
 /** The form with the recipient filled in, as a profile's link opens it. */
 export const messageFormPage = () => fixture('member/message-form.html');
 export const blankFormPage = () => messageFormPage().replace("value='user592'", "value=''");
+
+/** The contacts, with the form for adding one filled in as a profile's link opens it. */
+export const contactsPage = () => fixture('member/contacts-add.html');
 
 /** A folder with more than one page. The pager is the one of the forum's other lists. */
 export const pagedInbox = (page: number) =>
@@ -66,6 +71,7 @@ export function installMessagesSite() {
       [TO_AUTHOR_LINK]: messageFormPage(),
       [REPLY_MESSAGE_LINK]: replyMessagePage(),
       [DELETE_LINK]: redirectTo(INBOX_URL),
+      [contactLink()]: contactsPage(),
     } as Record<string, Answer>,
     answer: messageSentPage() as Answer,
     // What is sent or deleted is answered only once this resolves.

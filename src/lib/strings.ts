@@ -369,6 +369,12 @@ export const en = {
     gender: 'Gender',
     male: 'Male',
     female: 'Female',
+    lastPosts: 'Last 1000 posts',
+    lastPostsFailed: 'The search for the posts failed. Try again.',
+    warnLevel: 'Warning level',
+    addContact: 'Add to contacts',
+    contactAdded: 'Added to your contacts.',
+    contactFailed: 'Adding to contacts failed. Try again.',
   },
 
   pager: {

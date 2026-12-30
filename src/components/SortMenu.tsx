@@ -44,7 +44,6 @@ export function SortMenu({ sort, onChange }: Props) {
             {SORT_KEYS.map((key) => (
               <Menu.Item
                 key={key}
-                dense
                 title={strings.forum.sortKeys[key]}
                 trailingIcon={sort.key === key ? 'check' : undefined}
                 onPress={() =>
@@ -56,7 +55,6 @@ export function SortMenu({ sort, onChange }: Props) {
             {directions.map(({ value, title }) => (
               <Menu.Item
                 key={value}
-                dense
                 title={title}
                 leadingIcon={value === 'asc' ? 'sort-ascending' : 'sort-descending'}
                 trailingIcon={sort.direction === value ? 'check' : undefined}

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
@@ -201,6 +201,22 @@ test('signing in closes the screen, updates the drawer and loads pages again', a
   expect(drawerText('GitHub')).not.toBeNull();
   // One load confirms the session, the other refreshes the screen.
   await waitFor(() => expect(homeLoads()).toBe(before + 2));
+});
+
+test('a member has their own profile first in the drawer', async () => {
+  await start({ signedIn: true });
+  await waitFor(() => expect(drawerText('Profile')).not.toBeNull());
+  const items = within(screen.getByTestId('home-drawer', hidden))
+    .getAllByText(/^(Profile|Ignored members|Sign out)$/, hidden)
+    .map((item) => String(item.props.children));
+  expect(items).toEqual(['Profile', 'Ignored members', 'Sign out']);
+  await fireEvent.press(screen.getByText('Profile', hidden));
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/user/[id]',
+    params: { id: String(MEMBER.id), name: MEMBER.name },
+  });
+  await fireEvent.press(screen.getByText('Sign out', hidden));
+  await waitFor(() => expect(drawerText('Profile')).toBeNull());
 });
 
 test('only a member has the list of ignored members in the drawer', async () => {

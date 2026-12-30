@@ -74,7 +74,7 @@ test.each([
   expect(snackbarMessage.get()).not.toBeNull();
 });
 
-// Only the search screens may ask the forum to search.
+// Only the app's own buttons may ask the forum to search.
 test.each([
   'https://forum.ge/?act=Search',
   'https://forum.ge/?act=Search&amp;CODE=show&amp;searchid=0123456789abcdef0123456789abcdef',

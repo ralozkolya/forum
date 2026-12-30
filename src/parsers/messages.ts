@@ -117,6 +117,27 @@ function bodyOf(region: string): Pick<PrivateMessage, 'body' | 'signature'> {
 
 const KEEP_COPY = 'add_sent';
 
+/** What the form that adds a contact sends as it stands. Null for a page without the form. */
+export function parseContactForm(html: string): Pick<MessageForm, 'action' | 'fields'> | null {
+  const $ = load(html);
+  const form = $('form[method="post" i]:has(input[name="mem_name"])').first();
+  const action = form.attr('action');
+  if (!action) return null;
+  const valueOf = (selector: string) => form.find(selector).first().attr('value') ?? '';
+  const allowed =
+    valueOf('select[name="allow_msg"] option[selected]') ||
+    valueOf('select[name="allow_msg"] option');
+  return {
+    action,
+    fields: [
+      ...defaultsOf($, form),
+      ['mem_name', valueOf('input[name="mem_name"]')],
+      ['mem_desc', valueOf('input[name="mem_desc"]')],
+      ['allow_msg', allowed],
+    ],
+  };
+}
+
 /** Null for a page without the form. */
 export function parseMessageForm(html: string): MessageForm | null {
   const $ = load(html);

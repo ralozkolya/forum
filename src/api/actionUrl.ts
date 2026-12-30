@@ -37,6 +37,19 @@ export function firstUnreadPage(link: string, topicId: number): string | null {
   return url && expected.test(queryPairs(url).join('&')) ? url : null;
 }
 
+/** The address if it is the forum's link that searches for the last posts of a member. */
+export function memberPostsPage(link: string): string | null {
+  const url = forumAddress(link);
+  const expected = /^act=Search&CODE=getalluser&mid=\d+$/;
+  return url && expected.test(queryPairs(url).join('&')) ? url : null;
+}
+
+/** The address if it is the forum's link to the form that adds a member to the contacts. */
+export function contactPage(link: string): string | null {
+  const url = forumAddress(link);
+  return url && /^act=Msg&CODE=02&MID=\d+$/.test(queryPairs(url).join('&')) ? url : null;
+}
+
 /** Where one of the messenger's links leads. */
 export type MessageTarget = { url: string } & (
   | { kind: 'new' }

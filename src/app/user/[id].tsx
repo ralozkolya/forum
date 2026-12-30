@@ -3,27 +3,33 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { profileUrl } from '@/api';
+import { memberSession } from '@/api/memberSession';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ProfileDetails } from '@/components/ProfileDetails';
 import { ErrorState, InlineError, LoadingState } from '@/components/states';
+import { useAddContact } from '@/hooks/useAddContact';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
-import { useMessageLink } from '@/hooks/useMessageLink';
+import { isSameMember, useMessageLink } from '@/hooks/useMessageLink';
 import { useProfile } from '@/hooks/useProfile';
 import { useStrings } from '@/lib/i18n';
 import { openInBrowser, openMessageForm, shareUrl } from '@/lib/navigation';
+import { useStore } from '@/lib/store';
 
 export default function ProfileScreen() {
   const strings = useStrings();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; name?: string }>();
   const id = Number(params.id);
+  const member = useStore(memberSession.store);
   const query = useProfile(id);
   const { data, error } = query;
   const { refreshing, onRefresh } = useManualRefresh(query.refetch);
 
   const title = data?.name ?? params.name ?? strings.profile.title;
   const url = profileUrl(id);
+  const isOwn = member !== null && isSameMember(member, { id, name: title });
   const messageLink = useMessageLink(data?.messageUrl ?? null, { id, name: title });
+  const addToContacts = useAddContact(data?.contactUrl ?? null, { id, name: title });
 
   return (
     <>
@@ -39,6 +45,15 @@ export default function ProfileScreen() {
                         title: strings.messages.sendMessage,
                         icon: 'email',
                         onPress: () => openMessageForm(messageLink),
+                      },
+                    ]
+                  : []),
+                ...(addToContacts
+                  ? [
+                      {
+                        title: strings.profile.addContact,
+                        icon: 'account-plus',
+                        onPress: addToContacts,
                       },
                     ]
                   : []),
@@ -67,7 +82,7 @@ export default function ProfileScreen() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             contentContainerStyle={{ paddingBottom: insets.bottom }}
           >
-            <ProfileDetails profile={data} />
+            <ProfileDetails profile={data} isOwn={isOwn} />
           </ScrollView>
         </>
       ) : error ? (

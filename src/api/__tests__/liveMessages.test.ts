@@ -3,9 +3,11 @@ import https from 'node:https';
 
 import { addEmoticon, addTag } from '@/lib/bbcode';
 
+import { fetchProfile } from '..';
 import { signIn, signOut, type Credentials } from '../auth';
 import { memberSession } from '../memberSession';
 import {
+  addContact,
   deleteMessage,
   fetchMessage,
   fetchMessageForm,
@@ -159,6 +161,27 @@ live(
       const left = (await fetchMessageList('in')).messages.map(({ id }) => id);
       expect(left).not.toContain(message.id);
       expect(deleted).toEqual({ kind: 'deleted' });
+    } finally {
+      console.log(seen.join('\n'));
+      expect((await signOut()).kind).toBe('signedOut');
+    }
+  },
+  180_000,
+);
+
+live(
+  'adds its own account to its contacts',
+  async () => {
+    const credentials = JSON.parse(fs.readFileSync(accountFile ?? '', 'utf8')) as Credentials;
+    try {
+      expect((await signIn(credentials)).kind).toBe('signedIn');
+      const id = memberSession.store.get()?.id ?? 0;
+      const { contactUrl } = await fetchProfile(id);
+      expect(contactUrl?.endsWith(`&MID=${id}`)).toBe(true);
+      const { kind } = await addContact(contactUrl ?? '');
+      console.log(`Contact: ${kind}`);
+      // A second run finds the account in the list already.
+      expect(['added', 'refused']).toContain(kind);
     } finally {
       console.log(seen.join('\n'));
       expect((await signOut()).kind).toBe('signedOut');

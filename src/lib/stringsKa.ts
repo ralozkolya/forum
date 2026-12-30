@@ -366,6 +366,12 @@ export const ka: Strings = {
     gender: 'სქესი',
     male: 'მამრობითი',
     female: 'მდედრობითი',
+    lastPosts: 'ბოლო 1000 პოსტი',
+    lastPostsFailed: 'პოსტების მოძებნა ვერ მოხერხდა. სცადეთ ხელახლა.',
+    warnLevel: 'გაფრთხილებების დონე',
+    addContact: 'კონტაქტებში დამატება',
+    contactAdded: 'კონტაქტებში დაემატა.',
+    contactFailed: 'კონტაქტებში დამატება ვერ მოხერხდა. სცადეთ ხელახლა.',
   },
 
   pager: {

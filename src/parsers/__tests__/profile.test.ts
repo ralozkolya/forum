@@ -18,6 +18,7 @@ test('a moderator with a website, a handle and a signature', () => {
       lastPostAt: Date.parse('2017-04-01T22:16:00Z'),
       mostActiveIn: { forum: { id: 9002, name: 'წრლლყთდდ ცღაწნჭკჭჩჩ' }, postCount: 87 },
       online: false,
+      warnLevel: null,
     },
     information: {
       website: 'https://example.com/link-87',
@@ -34,6 +35,8 @@ test('a moderator with a website, a handle and a signature', () => {
       },
     ],
     messageUrl: expect.stringMatching(/act=Msg&CODE=4&MID=9000548$/),
+    contactUrl: expect.stringMatching(/act=Msg&CODE=02&MID=9000548$/),
+    postsSearchUrl: expect.stringMatching(/act=Search&CODE=getalluser&mid=9000548$/),
   });
 });
 
@@ -70,6 +73,7 @@ test('a member who never posted has no value where the page has none', () => {
       lastPostAt: null,
       mostActiveIn: null,
       online: false,
+      warnLevel: null,
     },
     information: {
       website: null,
@@ -81,6 +85,8 @@ test('a member who never posted has no value where the page has none', () => {
     contact: { skype: null, icq: null, yahoo: null, msn: null },
     signature: null,
     messageUrl: expect.stringMatching(/act=Msg&CODE=4&MID=9000550$/),
+    contactUrl: expect.stringMatching(/act=Msg&CODE=02&MID=9000550$/),
+    postsSearchUrl: expect.stringMatching(/act=Search&CODE=getalluser&mid=9000550$/),
   });
 });
 
@@ -114,6 +120,35 @@ test("a member's own profile has no signature made of the warning level", () => 
   expect(parseProfile(own)).toMatchObject({ name: 'user551', group: 'Registered', signature: null });
   const signed = own.replace(/(<b>ხელმოწერა<\/b><\/td>\s*<td[^>]*>)/, '$1mine');
   expect(JSON.stringify(parseProfile(signed).signature)).toMatch(/^[^%]*"mine"[^%]*$/);
+});
+
+test("a member's own profile has the warning level and the search for the posts", () => {
+  const own = fixture('member/own-profile.html');
+  expect(parseProfile(own)).toMatchObject({
+    activity: { warnLevel: 0 },
+    postsSearchUrl: 'https://forum.ge/?act=Search&CODE=getalluser&mid=9000551',
+  });
+  expect(parseProfile(own.replace(">0</a>%", ">30</a>%")).activity.warnLevel).toBe(30);
+});
+
+test("links in a signature are neither the warning level nor the search for the posts", () => {
+  const page = withValue(
+    'ხელმოწერა',
+    '<a href="https://forum.ge/?act=warn&amp;mid=7&amp;CODE=view">50</a>' +
+      '<a href="https://forum.ge/?act=Search&amp;CODE=getalluser&amp;mid=7">posts</a>',
+  ).replace(/<a href='[^']*getalluser[^>]*>/, '<a>');
+  expect(parseProfile(page)).toMatchObject({ activity: { warnLevel: null }, postsSearchUrl: null });
+});
+
+test('the link for adding a contact is read only from its place below the name', () => {
+  const link = 'https://forum.ge/?act=Msg&CODE=02&MID=9000551';
+  expect(parseProfile(fixture('member/own-profile.html')).contactUrl).toBe(link);
+  const page = withValue('ხელმოწერა', `<a href='${link}'>x</a>`).replace(
+    /<a href='[^']*CODE=02&amp;MID=[^>]*>/,
+    '<a>',
+  );
+  expect(page).toContain(link);
+  expect(parseProfile(page).contactUrl).toBeNull();
 });
 
 test('a missing profile and a foreign page throw', () => {

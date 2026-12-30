@@ -132,10 +132,13 @@ export const buildProfile = (overrides: Partial<Profile> = {}): Profile => ({
     lastPostAt: null,
     mostActiveIn: null,
     online: null,
+    warnLevel: null,
   },
   information: { website: null, birthday: null, location: null, interests: null, gender: null },
   contact: { skype: null, icq: null, yahoo: null, msn: null },
   signature: null,
   messageUrl: null,
+  contactUrl: null,
+  postsSearchUrl: null,
   ...overrides,
 });

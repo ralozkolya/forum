@@ -91,6 +91,9 @@ export function parseProfile(html: string): Profile {
       lastPostAt: parseSiteDate(text('lastPost')),
       mostActiveIn: parseMostActive(cell('mostActiveIn')),
       online: parseOnline(cell('status')),
+      warnLevel: parseCount(
+        $('td.row1 > a[href^="javascript:"][href*="act=warn&"]').first().text(),
+      ),
     },
     information: {
       website: parseWebsite(cell('website')),
@@ -107,5 +110,9 @@ export function parseProfile(html: string): Profile {
     },
     signature: parseSignature(html),
     messageUrl: parseMessageLink(cell('message')?.html() ?? ''),
+    contactUrl:
+      $('#profilename + div a[href*="act=Msg&CODE=02&MID="]').first().attr('href') ?? null,
+    postsSearchUrl:
+      $('#profilename + div a[href*="CODE=getalluser&"]').first().attr('href') ?? null,
   };
 }

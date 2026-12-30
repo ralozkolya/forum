@@ -8,18 +8,24 @@ import {
 } from '@/models/types';
 import { detectErrorPage, unrecognisedPage } from '@/parsers/errorPage';
 import { parseRefreshTarget } from '@/parsers/html';
-import { parseMessage, parseMessageForm, parseMessageList } from '@/parsers/messages';
+import {
+  parseContactForm,
+  parseMessage,
+  parseMessageForm,
+  parseMessageList,
+} from '@/parsers/messages';
 import { parsePostingProblem } from '@/parsers/posting';
 
-import { messageTarget } from './actionUrl';
-import { forumAddress, unfinished, type Unfinished } from './auth';
+import { contactPage, messageTarget } from './actionUrl';
+import { encodeForm, forumAddress, unfinished, type Unfinished } from './auth';
 import { fetchPage, fetchUnfollowed, sendForm, type PageAnswer } from './client';
 import { pressedForm } from './formBody';
 import { memberSession } from './memberSession';
 import { homeUrl } from './urls';
 
 // robots.txt closes act=Msg to crawlers. Only this module requests it, and only for a member who
-// opened a list, a message or a form, or pressed Send or Delete, as their browser would.
+// opened a list, a message or a form, or pressed Send, Delete or "Add to contacts", as their browser
+// would.
 const MESSENGER_URL = 'https://forum.ge/?act=Msg';
 
 export const NEW_MESSAGE_LINK = `${MESSENGER_URL}&CODE=04`;
@@ -48,6 +54,10 @@ const FAILED = { kind: 'failed' } as const;
 const UNSURE = { kind: 'unsure' } as const;
 
 const MESSENGER = /[?&]act=Msg(?:&|$)/;
+const CONTACTS = /[?&]act=Msg&CODE=02(?:&|$)/;
+
+const valueOf = (fields: FormField[], name: string) =>
+  fields.find(([field]) => field === name)?.[1];
 
 async function load(url: string, signal?: AbortSignal): Promise<string> {
   const readSession = memberSession.observe();
@@ -83,12 +93,11 @@ export async function fetchMessage(link: string, signal?: AbortSignal): Promise<
 
 /** Whether the form sends a message to the forum, and only that. */
 function isSendable({ action, fields }: MessageForm): boolean {
-  const value = (name: string) => fields.find(([field]) => field === name)?.[1];
   return (
     forumAddress(action) !== null &&
-    value('act') === 'Msg' &&
-    value('CODE') === '04' &&
-    value('MODE') === '01'
+    valueOf(fields, 'act') === 'Msg' &&
+    valueOf(fields, 'CODE') === '04' &&
+    valueOf(fields, 'MODE') === '01'
   );
 }
 
@@ -159,10 +168,14 @@ export async function sendMessage(outgoing: OutgoingMessage): Promise<SendResult
   }
 }
 
-export type DeleteResult =
-  | { kind: 'deleted' }
-  | { kind: 'refused'; message: string }
-  | Unfinished;
+type Refused = { kind: 'refused'; message: string };
+export type DeleteResult = { kind: 'deleted' } | Refused | Unfinished;
+export type AddContactResult = { kind: 'added' } | Refused | Unfinished;
+
+function refusalOf(html: string): Refused | typeof FAILED {
+  const message = detectErrorPage(html)?.message;
+  return message ? { kind: 'refused', message } : FAILED;
+}
 
 const deleting = new Set<number>();
 
@@ -183,12 +196,39 @@ export async function deleteMessage({
     if (leadsTo !== null) {
       return MESSENGER.test(forumAddress(leadsTo) ?? '') ? { kind: 'deleted' } : FAILED;
     }
-    const message = detectErrorPage(html)?.message;
-    return message ? { kind: 'refused', message } : FAILED;
+    return refusalOf(html);
   } catch (error) {
     // Never the link itself: the browser check would open it and so follow it.
     return unfinished(error, homeUrl());
   } finally {
     deleting.delete(id);
+  }
+}
+
+/** Takes the forum's own link to the form, and sends the form as the forum filled it in. */
+export async function addContact(link: string): Promise<AddContactResult> {
+  const page = contactPage(link);
+  if (!page || !memberSession.store.get()) return FAILED;
+  try {
+    const formPage = await load(page);
+    const form = parseContactForm(formPage);
+    if (!form) return refusalOf(formPage);
+    const { fields } = form;
+    const url = forumAddress(form.action);
+    const isAdding = valueOf(fields, 'act') === 'Msg' && valueOf(fields, 'CODE') === '09';
+    if (!url || !isAdding || !valueOf(fields, 'mem_name')?.trim()) return FAILED;
+
+    const readSession = memberSession.observe();
+    const { redirect, html } = await sendForm(url, encodeForm(fields));
+    await readSession(html);
+    // The forum was never seen to answer this. IPB 1.3 leads back to the list of contacts.
+    const target = redirect ?? parseRefreshTarget(html);
+    const isAdded =
+      target === null
+        ? !detectErrorPage(html) && parseContactForm(html) !== null
+        : CONTACTS.test(forumAddress(target) ?? '');
+    return isAdded ? { kind: 'added' } : refusalOf(html);
+  } catch (error) {
+    return unfinished(error, homeUrl());
   }
 }

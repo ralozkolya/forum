@@ -6,7 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
+import { configureFonts, MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
 
 import { AppHeader } from '@/components/AppHeader';
 import { ImageViewerHost } from '@/components/ImageViewerHost';
@@ -19,9 +19,14 @@ import { queryClient } from '@/lib/queryClient';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Georgian letters are drawn in a taller font than Roboto. Material's 16 for text of size 12 is
+// less than that font needs, and Android then cuts the lowest pixels of a letter like ტ.
+const SMALL_TEXT = { lineHeight: 18 };
+const FONTS = configureFonts({ config: { bodySmall: SMALL_TEXT, labelMedium: SMALL_TEXT } });
+
 export default function RootLayout() {
   const isDark = useColorScheme() === 'dark';
-  const paperTheme = isDark ? MD3DarkTheme : MD3LightTheme;
+  const paperTheme = { ...(isDark ? MD3DarkTheme : MD3LightTheme), fonts: FONTS };
   const navigationBase = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...navigationBase,

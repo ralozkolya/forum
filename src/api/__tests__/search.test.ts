@@ -11,6 +11,7 @@ import {
   formPage,
   guestPage,
   installSearchSite,
+  MEMBER_POSTS_URL,
   nothingFoundPage,
   RESULTS_URL,
   SEND_URL,
@@ -23,7 +24,13 @@ import { parseSearchForm } from '@/parsers/search';
 
 import { fetchPostOffset } from '../index';
 import { memberSession } from '../memberSession';
-import { fetchSearchForm, fetchSearchPage, searchProblem, sendSearch } from '../search';
+import {
+  fetchSearchForm,
+  fetchSearchPage,
+  searchMemberPosts,
+  searchProblem,
+  sendSearch,
+} from '../search';
 import { browserSession } from '../session';
 
 const realFetch = globalThis.fetch;
@@ -111,15 +118,19 @@ describe('the request', () => {
   });
 });
 
+const ANSWERS: [string, typeof site.answer, object][] = [
+  ['nothing found', nothingFoundPage(), { kind: 'nothingFound' }],
+  ['flood control', floodPage(15), { kind: 'flood', seconds: 15 }],
+  ['refused words', tooShortPage(), { kind: 'badWords', minLength: 3 }],
+  ['a session that ended', guestPage(), { kind: 'signInNeeded' }],
+  ['an unknown page', '<html></html>', { kind: 'failed' }],
+  ['a server error', { status: 500, html: '' }, { kind: 'failed' }],
+  ['no network', new Error('offline'), { kind: 'failed' }],
+];
+
 describe('the answer', () => {
   test.each([
-    ['nothing found', nothingFoundPage(), { kind: 'nothingFound' }],
-    ['flood control', floodPage(15), { kind: 'flood', seconds: 15 }],
-    ['refused words', tooShortPage(), { kind: 'badWords', minLength: 3 }],
-    ['a session that ended', guestPage(), { kind: 'signInNeeded' }],
-    ['an unknown page', '<html></html>', { kind: 'failed' }],
-    ['a server error', { status: 500, html: '' }, { kind: 'failed' }],
-    ['no network', new Error('offline'), { kind: 'failed' }],
+    ...ANSWERS,
     ['a browser check', CHALLENGE_ANSWER, { kind: 'blocked', url: SEND_URL }],
   ])('of %s is asked for once', async (_, answer, outcome) => {
     site.answer = answer;
@@ -185,6 +196,54 @@ describe('the results', () => {
 test('the form is refused to guests', async () => {
   site.form = guestPage();
   await expect(fetchSearchForm()).rejects.toMatchObject({ kind: 'no_permission' });
+});
+
+describe("a member's last posts", () => {
+  test('are searched for once, and their pages may then be requested', async () => {
+    await expect(searchMemberPosts(MEMBER_POSTS_URL)).resolves.toEqual({
+      kind: 'results',
+      url: RESULTS_URL,
+    });
+    await expect(fetchSearchPage(RESULTS_URL)).resolves.toMatchObject({ kind: 'page' });
+    expect(site.log()).toEqual([`GET ${MEMBER_POSTS_URL}`, `GET ${RESULTS_URL}`]);
+  });
+
+  test('can have results at an address with one more parameter', async () => {
+    const url = `https://forum.ge/?act=Search&nav=au&CODE=show&searchid=${'a1'.repeat(16)}&search_in=posts&result_type=posts`;
+    site.answer = waitPage().replaceAll(RESULTS_URL, url);
+    await expect(searchMemberPosts(MEMBER_POSTS_URL)).resolves.toEqual({ kind: 'results', url });
+    await expect(fetchSearchPage(url)).resolves.toMatchObject({ kind: 'page' });
+  });
+
+  test('are searched for by the link a guest gets, which has a session id', async () => {
+    const link = MEMBER_POSTS_URL.replace('?', '?s=0&');
+    await expect(searchMemberPosts(link)).resolves.toMatchObject({ kind: 'results' });
+    expect(site.log()).toEqual([`GET ${link}`]);
+  });
+
+  test.each([
+    'https://forum.ge/?act=Search&CODE=getnew&mid=7',
+    'https://forum.ge/?act=Search&CODE=getalluser',
+    'https://forum.ge/?act=Search&CODE=getalluser&mid=',
+    'https://forum.ge/?act=Search&CODE=getalluser&mid=7a',
+    'https://forum.ge/?act=Msg&CODE=getalluser&mid=7',
+    `${MEMBER_POSTS_URL}&st=25`,
+    MEMBER_POSTS_URL.replace('https:', 'http:'),
+    MEMBER_POSTS_URL.replace('forum.ge', 'example.com'),
+    MEMBER_POSTS_URL.replace('forum.ge', 'forum.ge.example.com'),
+  ])('are not searched for at %s', async (link) => {
+    await expect(searchMemberPosts(link)).resolves.toEqual({ kind: 'failed' });
+    expect(site.requests).toEqual([]);
+  });
+
+  test.each([
+    ...ANSWERS,
+    ['a browser check', CHALLENGE_ANSWER, { kind: 'blocked', url: MEMBER_POSTS_URL }],
+  ])('are asked for once when the answer is %s', async (_, answer, outcome) => {
+    site.answer = answer;
+    await expect(searchMemberPosts(MEMBER_POSTS_URL)).resolves.toMatchObject(outcome);
+    expect(site.log()).toEqual([`GET ${MEMBER_POSTS_URL}`]);
+  });
 });
 
 describe('nothing is requested by itself', () => {

@@ -1,6 +1,9 @@
 import { MEMBER } from '@/lib/testing/forumAccount';
 import {
   blankFormPage,
+  contactLink,
+  CONTACTS_URL,
+  contactsPage,
   DELETE_LINK,
   INBOX_URL,
   installMessagesSite,
@@ -24,6 +27,7 @@ import { parseMessageForm } from '@/parsers/messages';
 import { messageTarget } from '../actionUrl';
 import { memberSession } from '../memberSession';
 import {
+  addContact,
   deleteMessage,
   fetchMessage,
   fetchMessageForm,
@@ -288,5 +292,100 @@ describe('deleting', () => {
     release();
     await expect(first).resolves.toEqual({ kind: 'deleted' });
     expect(site.deletions()).toHaveLength(1);
+  });
+});
+
+describe('adding a contact', () => {
+  const CONTACT_LINK = contactLink();
+  const ADDED = { kind: 'added' };
+  const FAILED = { kind: 'failed' };
+  const LISTED = 'This member is already in your list';
+  const refreshTo = (url: string) =>
+    `<html><meta http-equiv='refresh' content='2; url=${url}' /></html>`;
+
+  beforeEach(() => {
+    site.answer = redirectTo(CONTACTS_URL);
+  });
+
+  test('sends the form as the forum filled it in, once', async () => {
+    await expect(addContact(CONTACT_LINK)).resolves.toEqual(ADDED);
+    expect(site.log()).toEqual([`GET ${CONTACT_LINK}`, `POST ${SEND_MESSAGE_URL}`]);
+    expect(site.sent()[0]).toMatchObject({
+      body: `act=Msg&CODE=09&mem_name=${AUTHOR.name}&mem_desc=&allow_msg=yes`,
+      redirect: 'manual',
+    });
+  });
+
+  test('takes the link with a session id', async () => {
+    const link = CONTACT_LINK.replace('?', '?s=0123abcd&');
+    site.pages[link] = contactsPage();
+    await expect(addContact(link)).resolves.toEqual(ADDED);
+  });
+
+  test.each([
+    CONTACTS_URL,
+    `${CONTACTS_URL}&MID=`,
+    `${CONTACTS_URL}&MID=x7`,
+    `${CONTACT_LINK}&x=1`,
+    CONTACT_LINK.replace('CODE=02', 'CODE=03'),
+    CONTACT_LINK.replace('act=Msg', 'act=Post'),
+    CONTACT_LINK.replace('forum.ge', 'example.com'),
+    CONTACT_LINK.replace('https', 'http'),
+  ])('refuses %s without a request', async (link) => {
+    await expect(addContact(link)).resolves.toEqual(FAILED);
+    expect(site.requests).toEqual([]);
+  });
+
+  test('requests nothing for a guest', async () => {
+    await memberSession.transition(() => memberSession.set(null));
+    await expect(addContact(CONTACT_LINK)).resolves.toEqual(FAILED);
+    expect(site.requests).toEqual([]);
+  });
+
+  test.each([
+    ['does something else', "name='CODE' value='09'", "name='CODE' value='10'"],
+    ['belongs elsewhere', "name='act' value='Msg'", "name='act' value='UserCP'"],
+    ['names nobody', `value='${AUTHOR.name}'`, "value=' '"],
+    ['leads to another site', 'action="https://forum.ge/?"', 'action="https://example.com/?"'],
+    ['is missing', "name='mem_name'", "name='x'"],
+  ])('sends nothing when the form %s', async (_, from, to) => {
+    const page = contactsPage().replace(from, to);
+    expect(page).not.toBe(contactsPage());
+    site.pages[CONTACT_LINK] = page;
+    await expect(addContact(CONTACT_LINK)).resolves.toEqual(FAILED);
+    expect(site.log()).toEqual([`GET ${CONTACT_LINK}`]);
+  });
+
+  test.each([
+    ['the contacts again', contactsPage(), ADDED],
+    ['a page that leads to the contacts', refreshTo(CONTACTS_URL), ADDED],
+    ['a page that leads elsewhere', refreshTo(INBOX_URL), FAILED],
+    ['a redirect elsewhere', redirectTo(HOME), FAILED],
+    ['a redirect to another site', redirectTo('https://example.com/?act=Msg&CODE=02'), FAILED],
+    ['the forum’s refusal', refusedPage(LISTED), { kind: 'refused', message: LISTED }],
+    ['some other page', '<html><title>x</title></html>', FAILED],
+    ['no answer', new Error('Network request failed'), FAILED],
+  ])('%s', async (_, answer, result) => {
+    site.answer = answer;
+    await expect(addContact(CONTACT_LINK)).resolves.toEqual(result);
+    expect(site.sent()).toHaveLength(1);
+  });
+
+  test.each([
+    ['refusal', refusedPage(), { kind: 'refused', message: UNKNOWN_MEMBER }],
+    ['silence', new Error('Network request failed'), FAILED],
+  ])('stops at the forum’s %s to show the form', async (_, answer, result) => {
+    site.pages[CONTACT_LINK] = answer;
+    await expect(addContact(CONTACT_LINK)).resolves.toEqual(result);
+    expect(site.sent()).toEqual([]);
+  });
+
+  test.each(['GET', 'POST'])('a browser check of the %s is not told its address', async (method) => {
+    site.challenge = (request) => request.method === method;
+    await expect(addContact(CONTACT_LINK)).resolves.toEqual({
+      kind: 'blocked',
+      url: HOME,
+      afterVerification: false,
+    });
   });
 });

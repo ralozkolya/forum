@@ -1,6 +1,7 @@
 import { guestHome, withUserBar } from '@/lib/testing/forumAccount';
 import {
   blankFormPage,
+  contactsPage,
   DELETE_LINK,
   emptyFolderPage,
   inboxPage,
@@ -23,7 +24,7 @@ import { AUTHOR } from '@/lib/testing/moderationSite';
 import { fixture } from '../../../fixtures/load';
 import { parseSiteDate } from '../dates';
 import { parseNewMessageCount } from '../member';
-import { parseMessage, parseMessageForm, parseMessageList } from '../messages';
+import { parseContactForm, parseMessage, parseMessageForm, parseMessageList } from '../messages';
 import { parseProfile } from '../profile';
 import { parseTopic } from '../topic';
 
@@ -200,6 +201,32 @@ describe('the form', () => {
   test('is not found on other pages', () => {
     expect(parseMessageForm(refusedPage(UNKNOWN_MEMBER))).toBeNull();
     expect(parseMessageForm(fixture('member/reply-form.html'))).toBeNull();
+  });
+});
+
+describe('the form for a contact', () => {
+  const fields = [
+    ['act', 'Msg'],
+    ['CODE', '09'],
+    ['mem_name', AUTHOR.name],
+    ['mem_desc', ''],
+    ['allow_msg', 'yes'],
+  ];
+
+  test('has the forum’s own values', () => {
+    expect(parseContactForm(contactsPage())).toEqual({ action: 'https://forum.ge/?', fields });
+  });
+
+  test('has the choice the forum made, or else the first one', () => {
+    const chosen = (page: string) => parseContactForm(page)?.fields.at(-1);
+    const unchosen = contactsPage().replace("value='yes' selected", "value='yes'");
+    expect(chosen(unchosen)).toEqual(['allow_msg', 'yes']);
+    expect(chosen(unchosen.replace("value='no'", "value='no' selected"))).toEqual(['allow_msg', 'no']);
+  });
+
+  test('is not found on other pages', () => {
+    expect(parseContactForm(messageFormPage())).toBeNull();
+    expect(parseContactForm(refusedPage())).toBeNull();
   });
 });
 
