@@ -8,22 +8,21 @@ This project is not affiliated with, endorsed by, or supported by forum.ge.
 
 Member names, topics and posts in the pictures are placeholders.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="160" alt="Home screen"><br>Home</td>
-    <td align="center"><img src="docs/screenshots/menu.png" width="160" alt="Menu with subscriptions"><br>Menu and subscriptions</td>
-    <td align="center"><img src="docs/screenshots/topic.png" width="160" alt="Topic with a poll"><br>Topic with a poll</td>
-    <td align="center"><img src="docs/screenshots/profile.png" width="160" alt="Member profile"><br>Profile</td>
-    <td align="center"><img src="docs/screenshots/messages.png" width="160" alt="Private messages"><br>Private messages</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/new-topic.png" width="160" alt="New topic form"><br>New topic</td>
-    <td align="center"><img src="docs/screenshots/search.png" width="160" alt="Search"><br>Search</td>
-    <td align="center"><img src="docs/screenshots/advanced-search.png" width="160" alt="Advanced search"><br>Advanced search</td>
-    <td align="center"><img src="docs/screenshots/sign-in.png" width="160" alt="Sign-in screen"><br>Sign in</td>
-    <td align="center"><img src="docs/screenshots/settings.png" width="160" alt="Settings"><br>Settings</td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/home.png" width="19%" alt="Home" title="Home">
+  <img src="docs/screenshots/menu.png" width="19%" alt="Menu and subscriptions" title="Menu and subscriptions">
+  <img src="docs/screenshots/topic.png" width="19%" alt="Topic with a poll" title="Topic with a poll">
+  <img src="docs/screenshots/profile.png" width="19%" alt="Profile" title="Profile">
+  <img src="docs/screenshots/messages.png" width="19%" alt="Private messages" title="Private messages">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/new-topic.png" width="19%" alt="New topic" title="New topic">
+  <img src="docs/screenshots/search.png" width="19%" alt="Search" title="Search">
+  <img src="docs/screenshots/advanced-search.png" width="19%" alt="Advanced search" title="Advanced search">
+  <img src="docs/screenshots/sign-in.png" width="19%" alt="Sign in" title="Sign in">
+  <img src="docs/screenshots/settings.png" width="19%" alt="Settings" title="Settings">
+</p>
 
 ## Install
 
