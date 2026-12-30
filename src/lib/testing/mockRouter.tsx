@@ -55,6 +55,8 @@ interface ScreenProps {
   options: { title?: string; headerRight?: () => ReactNode };
 }
 
+const navigation = { setParams: (next: Params) => setRouteParams({ ...params, ...next }) };
+
 // Stands in for expo-router: records navigation and renders the header inline.
 export const mockRouter = {
   router: {
@@ -65,6 +67,7 @@ export const mockRouter = {
     dismissTo: jest.fn(),
     setParams: jest.fn((next: Params) => setRouteParams({ ...params, ...next })),
   },
+  useNavigation: () => navigation,
   useFocusEffect,
   usePreventRemove,
   useLocalSearchParams: () => useSyncExternalStore(subscribe, () => params),

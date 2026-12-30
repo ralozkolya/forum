@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Linking, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 
 import { forumUrl, parseForumLink } from '@/api';
+import { FORUM_ADDRESS } from '@/api/urls';
 import type { ForumSummary, Post } from '@/models/types';
 
 import { getStrings } from './i18n';
@@ -90,14 +91,31 @@ export function openVerification(url: string | null) {
   router.push({ pathname: '/verify', params: url ? { url } : {} });
 }
 
+async function openForumInBrowser(url: string) {
+  // Without a named browser, Android may hand the address back to this app.
+  const { preferredBrowserPackage } = await WebBrowser.getCustomTabsSupportingBrowsersAsync();
+  if (!preferredBrowserPackage) throw new Error('no browser with Custom Tabs');
+  await WebBrowser.openBrowserAsync(url, { browserPackage: preferredBrowserPackage });
+}
+
 export async function openInBrowser(url: string) {
   try {
     if (!isAllowedUrl(url)) throw new Error('disallowed by robots.txt');
-    if (/^https?:/i.test(url)) {
+    if (Platform.OS === 'android' && FORUM_ADDRESS.test(url)) {
+      await openForumInBrowser(url);
+    } else if (/^https?:/i.test(url)) {
       await WebBrowser.openBrowserAsync(url);
     } else {
       await Linking.openURL(url);
     }
+  } catch {
+    snackbarMessage.set(getStrings().linkFailed);
+  }
+}
+
+export async function openSystemSettings() {
+  try {
+    await Linking.openSettings();
   } catch {
     snackbarMessage.set(getStrings().linkFailed);
   }

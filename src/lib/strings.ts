@@ -78,6 +78,9 @@ export const en = {
       light: 'Light',
       dark: 'Dark',
     },
+    openLinks: 'Open forum.ge links in the app',
+    openLinksHint:
+      'Android decides this in its own settings: under "Open by default", add forum.ge to the supported links.',
     dateTime: 'Date and time',
     clock24: {
       title: '24-hour clock',

@@ -3,6 +3,7 @@ import { POSTS_PER_PAGE, REDIRECT_FORUMS, TOPICS_PER_PAGE } from '@/parsers/cons
 import { decodeEntities, queryId } from '@/parsers/html';
 
 const BASE = 'https://forum.ge/';
+export const FORUM_ADDRESS = /^https?:\/\/(?:www\.)?forum\.ge(?=[/?#]|$)/i;
 
 export type ForumLink =
   | { kind: 'topic'; id: number; offset: number; postId: number | null }

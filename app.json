@@ -19,6 +19,20 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            { "scheme": "https" },
+            { "scheme": "http" },
+            { "host": "forum.ge" },
+            { "host": "www.forum.ge" },
+            { "path": "/" },
+            { "path": "/index.php" }
+          ]
+        }
+      ],
       "versionCode": 6
     },
     "web": {

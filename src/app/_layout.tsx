@@ -17,6 +17,9 @@ import { useSettingsReady } from '@/hooks/useSettingsReady';
 import { useThemeSetting } from '@/hooks/useThemeSetting';
 import { queryClient } from '@/lib/queryClient';
 
+// A link from another app opens its screen on top of the home screen, so that Back leads there.
+export const unstable_settings = { anchor: 'index' };
+
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Georgian letters are drawn in a taller font than Roboto. Material's 16 for text of size 12 is

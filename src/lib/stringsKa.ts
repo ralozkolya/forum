@@ -75,6 +75,9 @@ export const ka: Strings = {
       light: 'ნათელი',
       dark: 'მუქი',
     },
+    openLinks: 'forum.ge-ის ბმულების აპში გახსნა',
+    openLinksHint:
+      'ირთვება Android-ის პარამეტრებში: „ნაგულისხმევად გახსნა“ განყოფილებაში დაამატეთ forum.ge.',
     dateTime: 'თარიღი და დრო',
     clock24: {
       title: '24-საათიანი დრო',

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { BackHandler } from 'react-native';
+import { BackHandler, Linking } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { fetchHome } from '@/api';
@@ -13,6 +13,7 @@ import { PostFooter } from '@/components/post/PostFooter';
 import { PostHeader } from '@/components/post/PostHeader';
 import { TopicRow } from '@/components/TopicRow';
 import { DEFAULT_SETTINGS, settings } from '@/lib/settings';
+import { snackbarMessage } from '@/lib/store';
 import { en } from '@/lib/strings';
 import { ka } from '@/lib/stringsKa';
 import { buildForum, buildPost, buildTopic } from '@/lib/testing/builders';
@@ -177,6 +178,21 @@ describe('Settings', () => {
     await fireEvent.press(screen.getByLabelText(en.close, { includeHiddenElements: true }));
     await expectMenuClosed();
     expect(settings.store.get().theme).toBe('dark');
+  });
+
+  test('the row about forum.ge links opens the system settings of the app', async () => {
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await renderWithProviders(<SettingsScreen />);
+    expect(screen.getByText(en.settings.openLinksHint)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /Open forum.ge links in the app/ }));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(snackbarMessage.get()).toBeNull();
+
+    open.mockRejectedValue(new Error('no settings'));
+    await fireEvent.press(screen.getByText('Open forum.ge links in the app'));
+    expect(await screen.findByText(en.linkFailed)).toBeOnTheScreen();
+    await act(() => snackbarMessage.set(null));
+    open.mockRestore();
   });
 
   test('has no drawer', async () => {

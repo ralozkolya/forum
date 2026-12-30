@@ -1,11 +1,15 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 
 import { isAllowedUrl, openInBrowser, openLink, openProfile } from '@/lib/navigation';
 import { snackbarMessage } from '@/lib/store';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
-jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: jest.fn(),
+  getCustomTabsSupportingBrowsersAsync: jest.fn(),
+}));
 
 test.each([
   ['https://forum.ge/?showtopic=1&view=getlastpost', false],
@@ -92,4 +96,48 @@ test('a link in a post to the first unread post only opens the topic', async () 
   await openLink('https://forum.ge/?showtopic=7&view=getnewpost');
   expect(router.push).toHaveBeenLastCalledWith({ pathname: '/topic/[id]', params: { id: '7' } });
   expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+});
+
+describe('the browser on Android', () => {
+  const mockBrowsers = jest.mocked(WebBrowser.getCustomTabsSupportingBrowsersAsync);
+  const browsers = (preferredBrowserPackage?: string) => ({
+    preferredBrowserPackage,
+    browserPackages: [],
+    servicePackages: [],
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.replaceProperty(Platform, 'OS', 'android');
+    snackbarMessage.set(null);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test.each(['https://forum.ge/?act=Reg&CODE=00', 'http://www.forum.ge/index.php?act=Reg'])(
+    'is named for an address that this app also handles: %s',
+    async (url) => {
+      mockBrowsers.mockResolvedValue(browsers('com.android.chrome'));
+      await openInBrowser(url);
+      expect(jest.mocked(WebBrowser.openBrowserAsync).mock.calls).toEqual([
+        [url, { browserPackage: 'com.android.chrome' }],
+      ]);
+      expect(snackbarMessage.get()).toBeNull();
+    },
+  );
+
+  test('a forum address is not opened when no browser can be named', async () => {
+    mockBrowsers.mockResolvedValue(browsers());
+    await openInBrowser('https://forum.ge/?act=Reg&CODE=00');
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+    expect(snackbarMessage.get()).toBe('Could not open this link.');
+  });
+
+  test('is left to Android for other sites', async () => {
+    await openInBrowser('https://forum.ge.example.com/');
+    expect(mockBrowsers).not.toHaveBeenCalled();
+    expect(jest.mocked(WebBrowser.openBrowserAsync).mock.calls).toEqual([
+      ['https://forum.ge.example.com/'],
+    ]);
+    expect(snackbarMessage.get()).toBeNull();
+  });
 });

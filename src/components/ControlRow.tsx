@@ -4,7 +4,7 @@ import { Icon, List, Menu, Switch, Text, useTheme } from 'react-native-paper';
 
 import { LazyMenu, useMenu } from './LazyMenu';
 
-const DROPDOWN_ICON_SIZE = 24;
+const ICON_SIZE = 24;
 
 interface SwitchRowProps {
   title: string;
@@ -65,7 +65,7 @@ export function DropdownRow<T extends string>({
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
               {current}
             </Text>
-            <Icon source="menu-down" size={DROPDOWN_ICON_SIZE} color={colors.onSurfaceVariant} />
+            <Icon source="menu-down" size={ICON_SIZE} color={colors.onSurfaceVariant} />
           </View>
         }
       >
@@ -83,6 +83,22 @@ export function DropdownRow<T extends string>({
           />
         ))}
       </LazyMenu>
+    </ControlRow>
+  );
+}
+
+interface LinkRowProps {
+  title: string;
+  description?: string;
+  onPress: () => void;
+}
+
+/** A row that leads out of the app. */
+export function LinkRow(props: LinkRowProps) {
+  const { colors } = useTheme();
+  return (
+    <ControlRow accessibilityRole="button" {...props}>
+      <Icon source="open-in-new" size={ICON_SIZE} color={colors.onSurfaceVariant} />
     </ControlRow>
   );
 }

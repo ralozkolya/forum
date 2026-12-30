@@ -3,8 +3,9 @@ import { ScrollView } from 'react-native';
 import { List } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DropdownRow, SwitchRow } from '@/components/ControlRow';
+import { DropdownRow, LinkRow, SwitchRow } from '@/components/ControlRow';
 import { LANGUAGE_NAMES, useStrings } from '@/lib/i18n';
+import { openSystemSettings } from '@/lib/navigation';
 import { LANGUAGES, settings, THEMES, TIME_ZONES, useSetting } from '@/lib/settings';
 
 export default function SettingsScreen() {
@@ -35,6 +36,11 @@ export default function SettingsScreen() {
             value={theme}
             options={THEMES.map((value) => ({ value, label: strings.settings.theme[value] }))}
             onSelect={(value) => void settings.set('theme', value)}
+          />
+          <LinkRow
+            title={strings.settings.openLinks}
+            description={strings.settings.openLinksHint}
+            onPress={() => void openSystemSettings()}
           />
         </List.Section>
         <List.Section title={strings.settings.dateTime}>
