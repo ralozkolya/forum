@@ -30,7 +30,7 @@ export function tweetId(url: string): string | null {
   return match?.[1] ?? null;
 }
 
-// The box is a block formatting context so that the widget's own margins count in its height.
+// The card has its own spacing, so the widget's inline margins are removed.
 export function tweetHtml(id: string, { theme, language }: TweetOptions): string {
   return `<!DOCTYPE html>
 <html>
@@ -41,6 +41,7 @@ export function tweetHtml(id: string, { theme, language }: TweetOptions): string
 <style>
 html, body { margin: 0; background: transparent; overflow: hidden; }
 #tweet { display: flow-root; }
+#tweet > * { margin-top: 0 !important; margin-bottom: 0 !important; }
 </style>
 </head>
 <body>

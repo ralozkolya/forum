@@ -35,6 +35,12 @@ describe('the page', () => {
     expect(tweetHtml('123', { ...OPTIONS, theme: 'light' })).toContain("theme: 'light'");
   });
 
+  test("leaves the widget's own margins out of the card", () => {
+    expect(load(tweetHtml('123', OPTIONS))('style').text()).toContain(
+      '#tweet > * { margin-top: 0 !important; margin-bottom: 0 !important; }',
+    );
+  });
+
   test('Georgian falls back to English, which the widget has', () => {
     expect(TWEET_LANGUAGES).toEqual({ ka: 'en', en: 'en' });
   });
