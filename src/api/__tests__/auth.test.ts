@@ -7,6 +7,7 @@ import {
   memberHome,
   withUserBar,
 } from '@/lib/testing/forumAccount';
+import { parseSessionMarker } from '@/parsers/member';
 
 import { fixture } from '../../../fixtures/load';
 import { forumAddress, LOGIN_URL, loginBody, signIn, signOut } from '../auth';
@@ -176,22 +177,93 @@ describe('signing out', () => {
     expect(ended).not.toHaveBeenCalled();
   });
 
-  test('a session that goes on is reported', async () => {
+  const isSignedOut = async () => {
+    await expect(signOut()).resolves.toEqual({ kind: 'signedOut' });
+    expect(memberSession.store.get()).toBeNull();
+  };
+
+  test('the cookies are cleared after the last request that needs them', async () => {
+    await browserSession.set('UA');
+    await isSignedOut();
+    expect(site.requests).toHaveLength(4);
+    expect(site.clearedAfter).toBe(4);
+    expect(browserSession.userAgent()).toBeNull();
+  });
+
+  test('a session that goes on is left by clearing the cookies', async () => {
     site.logoutWorks = false;
-    await expect(signOut()).resolves.toEqual({ kind: 'failed' });
-    expect(memberSession.store.get()).toEqual(MEMBER);
+    await isSignedOut();
+    expect(site.clearedAfter).toBe(4);
   });
 
   test('an already ended session needs no request to end it', async () => {
     site.signedIn = false;
-    await expect(signOut()).resolves.toEqual({ kind: 'signedOut' });
+    await isSignedOut();
     expect(urls()).toEqual([HOME]);
+    expect(site.clearedAfter).toBe(1);
   });
 
-  test('a browser check is passed on', async () => {
+  test('an error page in place of the home page does not matter', async () => {
+    site.home = fixture('forum/f999999.html');
+    expect(parseSessionMarker(site.home)).toBeNull();
+    await isSignedOut();
+    expect(urls()).toEqual([HOME]);
+    expect(site.clearedAfter).toBe(1);
+  });
+
+  test('a browser check does not matter, and its clearance is forgotten', async () => {
+    await browserSession.set('UA');
     site.challenge = () => true;
-    await expect(signOut()).resolves.toMatchObject({ kind: 'blocked', url: HOME });
-    expect(memberSession.store.get()).toEqual(MEMBER);
+    await isSignedOut();
+    expect(site.clearedAfter).toBe(1);
+    expect(browserSession.userAgent()).toBeNull();
+    expect(browserSession.isRecentlyVerified()).toBe(false);
+  });
+
+  test('a network failure does not matter', async () => {
+    globalThis.fetch = jest.fn().mockRejectedValue(new Error('offline'));
+    await isSignedOut();
+    expect(site.clearedAfter).not.toBeNull();
+  });
+
+  test('a forum that never answers is given up on', async () => {
+    globalThis.fetch = ((_url: string, { signal }: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+      })) as typeof fetch;
+    jest.useFakeTimers();
+    try {
+      const result = signOut();
+      await jest.advanceTimersByTimeAsync(7_999);
+      expect(site.clearedAfter).toBeNull();
+      expect(memberSession.store.get()).toEqual(MEMBER);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(site.clearedAfter).not.toBeNull();
+      await expect(result).resolves.toEqual({ kind: 'signedOut' });
+      expect(memberSession.store.get()).toBeNull();
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  describe('when the cookies cannot be cleared', () => {
+    beforeEach(async () => {
+      site.cookiesClear = false;
+      await browserSession.set('UA');
+    });
+
+    test('the word of the forum is enough', async () => {
+      await isSignedOut();
+      expect(browserSession.userAgent()).toBe('UA');
+    });
+
+    test('a session that goes on is reported', async () => {
+      site.logoutWorks = false;
+      await expect(signOut()).resolves.toEqual({ kind: 'failed' });
+      expect(memberSession.store.get()).toEqual(MEMBER);
+      expect(browserSession.userAgent()).toBe('UA');
+    });
   });
 });
 

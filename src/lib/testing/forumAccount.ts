@@ -1,3 +1,5 @@
+import { Networking } from 'react-native';
+
 import { fixture } from '../../../fixtures/load';
 
 const BOARD = 'https://forum.ge/';
@@ -57,9 +59,14 @@ const REDIRECT_ERROR = "Redirect is not allowed when redirect mode is 'error'";
 export function installForumAccount(password: string, { signedIn = false } = {}) {
   const site = {
     signedIn,
+    /** What the member is served as the home page. */
+    home: memberHome(),
     form: loginPage(),
     login: null as Answer | 'redirect' | null,
     logoutWorks: true,
+    cookiesClear: true,
+    /** How many requests had been made when the cookies were cleared. */
+    clearedAfter: null as number | null,
     challenge: null as ((request: AccountRequest) => boolean) | null,
     requests: [] as AccountRequest[],
   };
@@ -82,7 +89,7 @@ export function installForumAccount(password: string, { signedIn = false } = {})
       if (site.logoutWorks) site.signedIn = false;
       return { html: signedOutPage() };
     }
-    if (url === BOARD) return { html: site.signedIn ? memberHome() : guestHome() };
+    if (url === BOARD) return { html: site.signedIn ? site.home : guestHome() };
     throw new Error(`Unexpected request: ${url}`);
   };
   const fake = async (
@@ -107,5 +114,11 @@ export function installForumAccount(password: string, { signedIn = false } = {})
     };
   };
   globalThis.fetch = fake as unknown as typeof fetch;
+  jest.spyOn(Networking, 'clearCookies').mockImplementation((callback) => {
+    if (!site.cookiesClear) throw new Error('The cookies cannot be cleared');
+    site.signedIn = false;
+    site.clearedAfter = site.requests.length;
+    callback(true);
+  });
   return site;
 }

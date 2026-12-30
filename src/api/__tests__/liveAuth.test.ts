@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import https from 'node:https';
 
+import { Networking } from 'react-native';
+
 import { signIn, signOut, type Credentials } from '../auth';
 import { fetchForum, fetchHome, fetchProfile } from '../index';
 import { memberSession } from '../memberSession';
@@ -11,6 +13,8 @@ const accountFile = process.env.LIVE_ACCOUNT;
 const live = process.env.LIVE === '1' && accountFile ? test : test.skip;
 
 const PAUSE_MS = 3500;
+// The pauses alone outlast the app's limit.
+const SIGN_OUT_LIMIT_MS = 60_000;
 const USER_AGENT =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
 
@@ -71,6 +75,10 @@ async function nodeFetch(url: string, init: RequestInit) {
 const realFetch = globalThis.fetch;
 beforeAll(() => {
   globalThis.fetch = nodeFetch as unknown as typeof fetch;
+  jest.spyOn(Networking, 'clearCookies').mockImplementation((callback) => {
+    cookies.clear();
+    callback(true);
+  });
 });
 afterAll(() => {
   globalThis.fetch = realFetch;
@@ -96,7 +104,7 @@ live(
       expect(profile.activity.online).toBe(true);
       expect(memberSession.store.get()?.id === id).toBe(true);
     } finally {
-      expect((await signOut()).kind).toBe('signedOut');
+      expect((await signOut(SIGN_OUT_LIMIT_MS)).kind).toBe('signedOut');
     }
     expect(memberSession.store.get()).toBeNull();
     await fetchHome();
@@ -116,7 +124,7 @@ live(
       const answer = await searchMemberPosts(postsSearchUrl ?? '');
       expect(['results', 'nothingFound']).toContain(answer.kind);
     } finally {
-      expect((await signOut()).kind).toBe('signedOut');
+      expect((await signOut(SIGN_OUT_LIMIT_MS)).kind).toBe('signedOut');
     }
     console.log(seen.join('\n'));
   },

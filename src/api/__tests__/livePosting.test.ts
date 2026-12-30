@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import https from 'node:https';
 
+import { Networking } from 'react-native';
+
 import { addTag, addYoutube } from '@/lib/bbcode';
 import { encodeFormData, installDeviceFormData } from '@/lib/testing/deviceFormData';
 
@@ -38,6 +40,8 @@ const liveEdit = posts && editedPost > 0 ? test : test.skip;
 const recordTo = process.env.LIVE_RECORD;
 
 const PAUSE_MS = 6500;
+// The pauses alone outlast the app's limit.
+const SIGN_OUT_LIMIT_MS = 60_000;
 const USER_AGENT =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
 const VIDEO = 'https://youtu.be/jNQXAC9IVRw';
@@ -116,6 +120,10 @@ const realFormData = globalThis.FormData;
 beforeAll(() => {
   installDeviceFormData();
   globalThis.fetch = nodeFetch as unknown as typeof fetch;
+  jest.spyOn(Networking, 'clearCookies').mockImplementation((callback) => {
+    cookies.clear();
+    callback(true);
+  });
 });
 afterAll(() => {
   globalThis.fetch = realFetch;
@@ -175,7 +183,7 @@ live(
       }
     } finally {
       console.log(seen.join('\n'));
-      expect((await signOut()).kind).toBe('signedOut');
+      expect((await signOut(SIGN_OUT_LIMIT_MS)).kind).toBe('signedOut');
     }
   },
   180_000,
@@ -219,7 +227,7 @@ liveWithPicture(
       expect(result).toMatchObject({ kind: 'posted', topicId });
     } finally {
       console.log(seen.join('\n'));
-      expect((await signOut()).kind).toBe('signedOut');
+      expect((await signOut(SIGN_OUT_LIMIT_MS)).kind).toBe('signedOut');
     }
   },
   180_000,
@@ -251,7 +259,7 @@ liveEdit(
       expect(result).toMatchObject({ kind: 'posted', topicId, postId: editedPost });
     } finally {
       console.log(seen.join('\n'));
-      expect((await signOut()).kind).toBe('signedOut');
+      expect((await signOut(SIGN_OUT_LIMIT_MS)).kind).toBe('signedOut');
     }
   },
   180_000,

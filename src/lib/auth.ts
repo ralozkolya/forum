@@ -5,7 +5,6 @@ import { signIn, signOut, type Credentials, type SignInResult } from '@/api/auth
 import { clearDrafts } from './drafts';
 import { getStrings } from './i18n';
 import { clearMessages } from './messages';
-import { openVerification } from './navigation';
 import { runsOnlyWhenAsked } from './queryClient';
 import { snackbarMessage } from './store';
 import { clearSubscriptions } from './subscriptions';
@@ -36,8 +35,6 @@ export async function signOutAndReload(client: QueryClient): Promise<void> {
     clearDrafts();
     reloadAll(client);
     snackbarMessage.set(getStrings().auth.signedOut);
-  } else if (result.kind === 'blocked' && !result.afterVerification) {
-    openVerification(result.url);
   } else {
     snackbarMessage.set(getStrings().auth.signOutFailed);
   }

@@ -42,6 +42,7 @@ test('signing out deletes unsent texts', async () => {
   const site = installForumAccount('password', { signedIn: true });
   keepDraft('key', { title: '', description: '', quote: null, text: 'ტექსტი' });
   site.logoutWorks = false;
+  site.cookiesClear = false;
   await signOutAndReload(new QueryClient());
   expect(getDraft('key')).not.toBeNull();
   site.logoutWorks = true;

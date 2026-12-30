@@ -244,9 +244,20 @@ test('a sign-out that fails keeps the member', async () => {
   await start({ signedIn: true });
   await waitFor(() => expect(drawerText('Sign out')).not.toBeNull());
   site.logoutWorks = false;
+  site.cookiesClear = false;
   await fireEvent.press(screen.getByText('Sign out', hidden));
   expect(await screen.findByText('Could not sign out. Try again.')).toBeOnTheScreen();
   expect(drawerText('Sign out')).not.toBeNull();
+});
+
+test('a browser check does not keep a member from signing out', async () => {
+  await start({ signedIn: true });
+  await waitFor(() => expect(drawerText('Sign out')).not.toBeNull());
+  site.challenge = () => site.signedIn;
+  await fireEvent.press(screen.getByText('Sign out', hidden));
+  expect(await screen.findByText('Signed out.')).toBeOnTheScreen();
+  expect(drawerText('Sign in')).not.toBeNull();
+  expect(router.push).not.toHaveBeenCalled();
 });
 
 test('a session that ends by itself is announced', async () => {

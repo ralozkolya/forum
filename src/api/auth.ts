@@ -8,7 +8,9 @@ import {
 } from '@/parsers/member';
 
 import { fetchPage } from './client';
+import { clearCookies } from './cookies';
 import { memberSession } from './memberSession';
+import { browserSession } from './session';
 import { homeUrl } from './urls';
 
 export const LOGIN_URL = 'https://forum.ge/?act=Login&CODE=00';
@@ -24,7 +26,9 @@ export type Unfinished =
   | { kind: 'blocked'; url: string; afterVerification: boolean }
   | { kind: 'failed' };
 export type SignInResult = { kind: 'signedIn' } | { kind: 'wrongCredentials' } | Unfinished;
-export type SignOutResult = { kind: 'signedOut' } | Unfinished;
+export type SignOutResult = { kind: 'signedOut' } | { kind: 'failed' };
+
+const END_SESSION_TIMEOUT_MS = 8_000;
 
 const FAILED = { kind: 'failed' } as const;
 const WRONG_CREDENTIALS = { kind: 'wrongCredentials' } as const;
@@ -112,30 +116,44 @@ export function signIn(credentials: Credentials, signal?: AbortSignal): Promise<
   });
 }
 
-export function signOut(): Promise<SignOutResult> {
-  return memberSession.transition(async () => {
-    try {
-      const before = markerOf(await fetchPage(homeUrl()));
-      if (!before) return FAILED;
-      if (before.kind === 'member') {
-        const url = forumAddress(before.logoutHref);
-        if (!url) return FAILED;
-        let answer = await fetchAnswer(url, undefined);
-        const form = answer === null ? null : parseLogoutForm(answer);
-        if (form) {
-          const action = forumAddress(form.action);
-          if (!action) return FAILED;
-          answer = await fetchAnswer(action, undefined, encodeForm(form.fields));
-        }
-        const isGuest =
-          markerOf(answer)?.kind === 'guest' ||
-          markerOf(await fetchPage(homeUrl()))?.kind === 'guest';
-        if (!isGuest) return FAILED;
-      }
-      await memberSession.set(null);
-      return { kind: 'signedOut' };
-    } catch (error) {
-      return unfinished(error, homeUrl());
+/** Whether the forum confirmed that its cookies are now a guest's. */
+async function endSession(limitMs: number): Promise<boolean> {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const timer = setTimeout(() => controller.abort(), limitMs);
+  try {
+    const before = markerOf(await fetchPage(homeUrl(), signal));
+    if (before?.kind !== 'member') return before?.kind === 'guest';
+    const url = forumAddress(before.logoutHref);
+    if (!url) return false;
+    let answer = await fetchAnswer(url, signal);
+    const form = answer === null ? null : parseLogoutForm(answer);
+    if (form) {
+      const action = forumAddress(form.action);
+      if (!action) return false;
+      answer = await fetchAnswer(action, signal, encodeForm(form.fields));
     }
+    return (
+      markerOf(answer)?.kind === 'guest' ||
+      markerOf(await fetchPage(homeUrl(), signal))?.kind === 'guest'
+    );
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Gives the forum up to the limit to end the session, then leaves it by clearing the cookies. */
+export function signOut(limitMs = END_SESSION_TIMEOUT_MS): Promise<SignOutResult> {
+  return memberSession.transition(async () => {
+    const ended = await endSession(limitMs);
+    // Not earlier: the requests to the forum needed them.
+    const cleared = await clearCookies();
+    if (!ended && !cleared) return FAILED;
+    // The browser check's clearance was one of the cookies.
+    if (cleared) await browserSession.clear();
+    await memberSession.set(null);
+    return { kind: 'signedOut' };
   });
 }
