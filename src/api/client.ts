@@ -79,6 +79,17 @@ export const fetchRedirect = async (url: string, signal?: AbortSignal): Promise<
 const requestPage = async (url: string, signal: AbortSignal | undefined, page: PageRequest) =>
   (await request(url, signal, page)).html;
 
+/** Makes a request pass for one of the browser in which the browser check was passed. */
+export async function identityHeaders(): Promise<Record<string, string>> {
+  // Cloudflare rejects the clearance cookie when it arrives with another User-Agent.
+  await browserSession.hydrate();
+  const userAgent = browserSession.userAgent();
+  return {
+    'Accept-Language': 'ka,en;q=0.8',
+    ...(userAgent ? { 'User-Agent': userAgent } : {}),
+  };
+}
+
 async function request(
   url: string,
   signal: AbortSignal | undefined,
@@ -95,18 +106,15 @@ async function request(
   }, TIMEOUT_MS);
 
   try {
-    // Cloudflare rejects the clearance cookie when it arrives with another User-Agent.
-    await browserSession.hydrate();
-    const userAgent = browserSession.userAgent();
+    const identity = await identityHeaders();
     const recentlyVerified = browserSession.isRecentlyVerified();
     const response = await fetch(url, {
       ...(body === undefined ? {} : { method: 'POST', body }),
       ...(credentials ? { credentials } : {}),
       headers: {
         Accept: 'text/html,application/xhtml+xml',
-        'Accept-Language': 'ka,en;q=0.8',
+        ...identity,
         ...(body === undefined ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }),
-        ...(userAgent ? { 'User-Agent': userAgent } : {}),
       },
       // The site redirects some requests to pages robots.txt disallows, so never follow.
       redirect: readRedirect ? 'manual' : 'error',

@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
-import { use, useState } from 'react';
+import { use } from 'react';
 import { Text as NativeText, useWindowDimensions, type TextStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
+import { usePicture } from '@/hooks/usePicture';
 import { readableColor } from '@/lib/color';
 import { openLink } from '@/lib/navigation';
 import type { InlineNode, TextMarks } from '@/models/types';
@@ -41,13 +42,13 @@ function markStyle(
 }
 
 function Emoticon({ code, url, em }: { code: string; url: string; em: number }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return code;
+  const { source, onError } = usePicture(url);
+  if (!source) return code;
   const size = Math.round(em * EMOTICON_EM);
   return (
     // expo-image plays animated GIFs; the Image of React Native shows their first frame in Expo Go.
     <Image
-      source={{ uri: url }}
+      source={source}
       accessibilityLabel={code}
       style={{
         width: size,
@@ -55,7 +56,7 @@ function Emoticon({ code, url, em }: { code: string; url: string; em: number }) 
         transform: [{ translateY: em * EMOTICON_DROP_EM }],
       }}
       contentFit="contain"
-      onError={() => setFailed(true)}
+      onError={onError}
     />
   );
 }

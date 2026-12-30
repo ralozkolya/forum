@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, Dialog, Portal, ProgressBar, Text, TouchableRipple } from 'react-native-paper';
 
 import { useEmoticons } from '@/hooks/useEmoticons';
+import { usePicture } from '@/hooks/usePicture';
 import { useStrings } from '@/lib/i18n';
 import { openVerification } from '@/lib/navigation';
 import { ForumError, type Emoticon, type PostingForm } from '@/models/types';
@@ -68,6 +69,7 @@ interface CellProps {
 }
 
 function EmoticonCell({ emoticon: { code, url }, onChoose }: CellProps) {
+  const { source, onError } = usePicture(url);
   return (
     <TouchableRipple
       accessibilityRole="button"
@@ -75,7 +77,7 @@ function EmoticonCell({ emoticon: { code, url }, onChoose }: CellProps) {
       style={styles.cell}
       onPress={() => onChoose(code)}
     >
-      <Image source={{ uri: url }} style={styles.image} contentFit="contain" />
+      <Image source={source} style={styles.image} contentFit="contain" onError={onError} />
     </TouchableRipple>
   );
 }

@@ -21,6 +21,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { usePicture } from '@/hooks/usePicture';
 import { useStrings } from '@/lib/i18n';
 import {
   clampTranslation,
@@ -59,6 +60,7 @@ const RENDER_SCALE = DOUBLE_TAP_SCALE;
 export function ZoomableImage({ url, onDismiss }: Props) {
   const strings = useStrings();
   const { colors } = useTheme();
+  const { source, onError } = usePicture(url);
   const container = useSharedValue<Size>({ width: 0, height: 0 });
   const imageSize = useSharedValue<Size | null>(null);
   const mode = useSharedValue<Mode>('idle');
@@ -257,13 +259,14 @@ export function ZoomableImage({ url, onDismiss }: Props) {
         <Animated.View testID="viewer-content" style={[StyleSheet.absoluteFill, imageStyle]}>
           <Image
             testID="viewer-image"
-            source={{ uri: url }}
+            source={source}
             contentFit="contain"
             style={styles.image}
             accessibilityLabel={strings.body.image}
             onLoad={({ source: { width, height } }) => {
               if (width > 0 && height > 0) imageSize.set({ width, height });
             }}
+            onError={onError}
           />
         </Animated.View>
       </View>

@@ -39,6 +39,7 @@ export function createSession(storage: SessionStorage) {
   let current: Verification | null = null;
   let changed = false;
   let hydration: Promise<void> | null = null;
+  const listeners = new Set<() => void>();
 
   const load = async () => {
     try {
@@ -66,10 +67,15 @@ export function createSession(storage: SessionStorage) {
       const age = current ? Date.now() - current.verifiedAt : -1;
       return age >= 0 && age < RECENT_MS;
     },
+    onVerified(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     async set(userAgent: string): Promise<void> {
       if (!isValidUserAgent(userAgent)) return;
       changed = true;
       current = { userAgent, verifiedAt: Date.now() };
+      listeners.forEach((listener) => listener());
       await storage.setItem(STORAGE_KEY, JSON.stringify(current)).catch(() => {});
     },
     async clear(): Promise<void> {
